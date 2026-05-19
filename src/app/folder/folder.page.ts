@@ -55,7 +55,8 @@ export class FolderPage implements OnInit, OnDestroy {
 
   public totalParticipantes(gasto: Gasto): number {
     return gasto.participantes.reduce(
-      (sum, participante) => sum + participante.cantidad,
+      (sum, participante) =>
+        participante.haPagado ? sum : sum + participante.cantidad,
       0,
     );
   }
@@ -149,6 +150,18 @@ export class FolderPage implements OnInit, OnDestroy {
     participanteId: string,
   ): Promise<void> {
     await this.gastosService.removeParticipante(gasto.id, participanteId);
+  }
+
+  public async toggleParticipantePago(
+    gasto: Gasto,
+    participanteId: string,
+    haPagado: boolean,
+  ): Promise<void> {
+    await this.gastosService.updateParticipantePago(
+      gasto.id,
+      participanteId,
+      haPagado,
+    );
   }
 
   public money(value: number): string {

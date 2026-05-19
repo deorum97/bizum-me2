@@ -16,7 +16,7 @@ export class GastoFormModalComponent implements OnInit {
   private toastController = inject(ToastController);
 
   @Input() nombre: string = '';
-  @Input() total: number = 0;
+  @Input() total?: number;
   @Input() isEdit: boolean = false;
 
   ngOnInit(): void {

@@ -72,6 +72,13 @@
               <p class="participante-name">{{ participante.nombre }}</p>
               <p>{{ money(participante.cantidad) }}</p>
             </div>
+            <ion-item class="paid-toggle" lines="none">
+              <ion-label>Pagado</ion-label>
+              <ion-toggle
+                [checked]="participante.haPagado"
+                (ionChange)="toggleParticipantePago(gasto, participante.id, $event.detail.checked)"
+              ></ion-toggle>
+            </ion-item>
             <button
               class="icon-btn"
               type="button"

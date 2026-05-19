@@ -18,6 +18,7 @@ export interface Participante {
   id: string;
   nombre: string;
   cantidad: number;
+  haPagado: boolean;
 }
 
 export interface Gasto {
@@ -54,6 +55,12 @@ export class GastosService {
     );
 
     this.unsubscribe = onSnapshot(q, (snapshot) => {
+      const expandedById = new Map(
+        this.gastosSubject.value.map((gasto) => [
+          gasto.id,
+          Boolean(gasto.expanded),
+        ]),
+      );
       const gastos = snapshot.docs.map((doc) => {
         const data = doc.data() as any;
         return {
@@ -62,9 +69,16 @@ export class GastosService {
           nombre: data.nombre || data.title || '',
           total: data.total,
           // map field from Firestore: preferir campo 'participantes'
-          participantes: data.participantes || [],
+          participantes: (data.participantes || []).map(
+            (participante: any) => ({
+              id: participante.id,
+              nombre: participante.nombre,
+              cantidad: participante.cantidad,
+              haPagado: Boolean(participante.haPagado),
+            }),
+          ),
           createdAt: data.createdAt,
-          expanded: false,
+          expanded: expandedById.get(doc.id) || false,
         } as Gasto;
       });
       this.gastosSubject.next(gastos);
@@ -103,7 +117,7 @@ export class GastosService {
     if (gasto) {
       const updatedParticipantes = [
         ...gasto.participantes,
-        { id: participanteId, nombre, cantidad },
+        { id: participanteId, nombre, cantidad, haPagado: false },
       ];
       // update the stored field name 'participantes'
       batch.update(gastoDoc, { participantes: updatedParticipantes });
@@ -151,7 +165,35 @@ export class GastosService {
     if (gasto) {
       const updatedParticipantes = gasto.participantes.map((participante) =>
         participante.id === participanteId
-          ? { id: participanteId, nombre, cantidad }
+          ? {
+              id: participanteId,
+              nombre,
+              cantidad,
+              haPagado: Boolean(participante.haPagado),
+            }
+          : participante,
+      );
+      const batch = writeBatch(this.firestore);
+      batch.update(gastoDoc, { participantes: updatedParticipantes });
+      await batch.commit();
+    }
+  }
+
+  public async updateParticipantePago(
+    gastoId: string,
+    participanteId: string,
+    haPagado: boolean,
+  ): Promise<void> {
+    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
+    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
+
+    if (gasto) {
+      const updatedParticipantes = gasto.participantes.map((participante) =>
+        participante.id === participanteId
+          ? {
+              ...participante,
+              haPagado,
+            }
           : participante,
       );
       const batch = writeBatch(this.firestore);

@@ -15,45 +15,45 @@
     <ion-split-pane contentId="main-content">
       <ion-menu contentId="main-content" type="overlay" class="app-menu">
         <ion-content>
-          <div class="menu-card">
+          <div class="menu-account">
             <ion-note class="account-label">Cuenta</ion-note>
-            <div class="account-email">{{ userEmail$ | async }}</div>
+            <div class="account-email">{{ userName$ | async }}</div>
+          </div>
 
+          <div class="menu-navigation">
             <ion-button
               expand="block"
-              fill="outline"
-              color="primary"
+              fill="clear"
+              class="profile-btn"
               routerLink="/profile"
+              (click)="closeMenu()"
             >
+              <ion-icon slot="start" name="person-circle-outline"></ion-icon>
               Editar perfil
             </ion-button>
 
             <ion-button
               expand="block"
-              fill="outline"
-              color="primary"
+              fill="clear"
               routerLink="/folder/inbox"
+              (click)="closeMenu()"
             >
-              <ion-icon slot="start" name="cash-outline"></ion-icon>
+              <ion-icon slot="start" name="card-outline"></ion-icon>
               Gastos
             </ion-button>
 
             <ion-button
               expand="block"
-              fill="outline"
-              color="primary"
+              fill="clear"
               routerLink="/amigos"
+              (click)="closeMenu()"
             >
-              <ion-icon slot="start" name="people-outline"></ion-icon>
+              <ion-icon slot="start" name="people-circle-outline"></ion-icon>
               Amigos
             </ion-button>
 
-            <ion-button
-              expand="block"
-              fill="outline"
-              color="medium"
-              (click)="logout()"
-            >
+            <ion-button expand="block" fill="clear" (click)="logout()">
+              <ion-icon slot="start" name="lock-closed-outline"></ion-icon>
               Cerrar sesión
             </ion-button>
           </div>

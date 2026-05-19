@@ -3,6 +3,7 @@ import { ModalController } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
+import { AmigosService, Amigo } from '../../core/amigos/amigos.service';
 
 @Component({
   selector: 'app-participante-form-modal',
@@ -13,13 +14,56 @@ import { IonicModule } from '@ionic/angular';
 })
 export class ParticipanteFormModalComponent implements OnInit {
   private modalController = inject(ModalController);
+  private amigosService = inject(AmigosService);
 
   @Input() nombre: string = '';
   @Input() cantidad: number = 0;
   @Input() isEdit: boolean = false;
 
+  public amigos: Amigo[] = [];
+  public filteredSuggestions: Amigo[] = [];
+  public showSuggestions = false;
+
   ngOnInit(): void {
     // Los datos vienen via @Input
+    this.amigosService.loadAmigos();
+    this.amigosService.amigos$.subscribe((amigos) => {
+      this.amigos = amigos;
+      this.updateSuggestions();
+    });
+  }
+
+  public onNombreChange(): void {
+    this.updateSuggestions();
+  }
+
+  private updateSuggestions(): void {
+    const query = String(this.nombre ?? '')
+      .trim()
+      .toLowerCase();
+
+    if (query.length === 0) {
+      this.filteredSuggestions = this.amigos;
+      this.showSuggestions = false;
+      return;
+    }
+
+    this.filteredSuggestions = this.amigos.filter((amigo) =>
+      amigo.nombre.toLowerCase().includes(query),
+    );
+    this.showSuggestions = this.filteredSuggestions.length > 0;
+  }
+
+  public selectSuggestion(amigo: Amigo): void {
+    this.nombre = amigo.nombre;
+    this.showSuggestions = false;
+  }
+
+  public onInputBlur(): void {
+    // Pequeño delay para permitir que se ejecute el click en las sugerencias
+    setTimeout(() => {
+      this.showSuggestions = false;
+    }, 150);
   }
 
   public async save(): Promise<void> {

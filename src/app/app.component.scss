@@ -46,35 +46,76 @@
 
 .app-menu ion-content {
   --background: #ffffff;
-  --padding-top: 24px;
+  --padding-top: 0;
   --padding-bottom: 24px;
-  --padding-start: 18px;
-  --padding-end: 18px;
+  --padding-start: 0;
+  --padding-end: 0;
 }
 
-.menu-card {
-  display: grid;
-  gap: 16px;
-  padding: 16px;
+.menu-account {
+  background: var(--navy);
+  padding: calc(86px + env(safe-area-inset-top)) 16px 16px;
 }
 
 .account-label {
-  margin: 0;
+  margin: 0 0 8px 0;
   font-size: 0.82rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #5870ff;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .account-email {
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(16, 24, 40, 0.08);
-  color: #101828;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  color: #ffffff;
   font-weight: 600;
   word-break: break-word;
+  margin: 0;
+  font-size: 1.1rem;
+  justify-self: flex-end;
+}
+
+.menu-navigation {
+  padding: 16px 0;
+  display: grid;
+  gap: 0;
+}
+
+.menu-navigation ion-button {
+  margin: 0;
+  --margin: 0;
+  --padding-start: 18px;
+  --padding-end: 18px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  --background: transparent;
+  --background-hover: transparent;
+  --background-focused: transparent;
+  --box-shadow: none;
+  --border-width: 0;
+  --border-color: transparent;
+  color: #000000;
+  text-transform: none;
+  letter-spacing: 0.08em;
+  justify-self: flex-end;
+  text-align: right;
+  font-weight: 700;
+  font-stretch: expanded;
+}
+
+.menu-navigation ion-button::part(native) {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.menu-navigation ion-button ion-icon {
+  color: #000000;
+  margin-inline-start: 0;
+  margin-inline-end: 12px;
 }
 
 @media (max-width: 767px) {
@@ -83,7 +124,7 @@
   }
 
   .app-menu ion-content {
-    --padding-top: calc(88px + env(safe-area-inset-top));
+    --padding-top: 0;
   }
 }
 

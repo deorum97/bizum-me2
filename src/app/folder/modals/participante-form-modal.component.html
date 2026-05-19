@@ -8,12 +8,32 @@
     </div>
 
     <div class="modal-body">
-      <input
-        [(ngModel)]="nombre"
-        placeholder="Nombre de la persona"
-        type="text"
-        class="input-field"
-      />
+      <div class="autocomplete-container">
+        <input
+          [(ngModel)]="nombre"
+          (ngModelChange)="onNombreChange()"
+          placeholder="Nombre de la persona"
+          type="text"
+          class="input-field"
+          (focus)="showSuggestions = filteredSuggestions.length > 0"
+          (blur)="onInputBlur()"
+        />
+
+        @if (showSuggestions && filteredSuggestions.length > 0) {
+          <div class="suggestions-list">
+            @for (suggestion of filteredSuggestions; track suggestion.id) {
+              <button
+                type="button"
+                class="suggestion-item"
+                (mousedown)="selectSuggestion(suggestion)"
+              >
+                <ion-icon name="person-circle-outline"></ion-icon>
+                <span>{{ suggestion.nombre }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
 
       <input
         [(ngModel)]="cantidad"

@@ -102,7 +102,9 @@ export class AmigosService {
           );
           if (participante) {
             total += gastoTotal;
-            balance += Number(participante.cantidad) || 0;
+            if (!Boolean(participante.haPagado)) {
+              balance += Number(participante.cantidad) || 0;
+            }
           }
         });
         observer.next({ total, balance });

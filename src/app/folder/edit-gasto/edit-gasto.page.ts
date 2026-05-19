@@ -152,6 +152,7 @@ export class EditGastoPage implements OnInit, OnDestroy {
       id: participanteId,
       nombre: data.nombre,
       cantidad: data.cantidad,
+      haPagado: false,
     });
   }
 
