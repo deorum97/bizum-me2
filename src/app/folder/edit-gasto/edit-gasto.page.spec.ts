@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { EditExpensePage } from './edit-expense.page';
+import { EditGastoPage } from './edit-gasto.page';
 
-describe('EditExpensePage', () => {
-  let component: EditExpensePage;
-  let fixture: ComponentFixture<EditExpensePage>;
+describe('EditGastoPage', () => {
+  let component: EditGastoPage;
+  let fixture: ComponentFixture<EditGastoPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [EditExpensePage],
+      declarations: [EditGastoPage],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(EditExpensePage);
+    fixture = TestBed.createComponent(EditGastoPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

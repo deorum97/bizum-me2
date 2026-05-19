@@ -29,7 +29,7 @@ ion-card-title {
   }
 }
 
-.add-expense-btn,
+.add-gasto-btn,
 .add-person-btn {
   --background: var(--navy);
   --color: #fff;
@@ -38,20 +38,20 @@ ion-card-title {
   min-height: 46px;
 }
 
-.expense-list {
+.gasto-list {
   display: grid;
   gap: 12px;
   margin-top: 12px;
 }
 
-.expense-card {
+.gasto-card {
   background: var(--panel);
   border: 1px solid #cfd3da;
   border-radius: 10px;
   overflow: hidden;
 }
 
-.expense-main {
+.gasto-main {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -65,13 +65,13 @@ ion-card-title {
   gap: 12px;
 }
 
-.expense-main p {
+.gasto-main p {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 1.02rem;
 }
 
-.expense-main p span {
+.gasto-main p span {
   color: #55607b;
 }
 
@@ -138,7 +138,7 @@ ion-card-title {
   font-size: 0.95rem;
 }
 
-.debtor-item {
+.participante-item {
   background: #f2f2f3;
   border-radius: 8px;
   padding: 10px;
@@ -148,12 +148,12 @@ ion-card-title {
   margin-bottom: 10px;
 }
 
-.debtor-item p {
+.participante-item p {
   margin: 0;
   color: #424a62;
 }
 
-.debtor-name {
+.participante-name {
   font-weight: 600;
   margin-bottom: 4px;
   color: #06071d;

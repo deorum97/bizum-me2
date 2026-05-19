@@ -25,6 +25,12 @@ const routes: Routes = [
     loadChildren: () =>
       import('./profile/profile.module').then((m) => m.ProfilePageModule),
   },
+  {
+    path: 'amigos',
+    canActivate: [authGuard],
+    loadChildren: () =>
+      import('./amigos/amigos.module').then((m) => m.AmigosPageModule),
+  },
 ];
 
 @NgModule({

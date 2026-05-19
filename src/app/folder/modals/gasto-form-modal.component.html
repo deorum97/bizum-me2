@@ -1,7 +1,7 @@
 <div class="modal-overlay">
   <div class="modal-card">
     <div class="modal-header">
-      <h2>{{ isEdit ? "Editar Persona" : "Nueva Persona" }}</h2>
+      <h2>{{ isEdit ? "Editar Gasto" : "Nuevo Gasto" }}</h2>
       <button class="close-btn" (click)="cancel()">
         <ion-icon name="close"></ion-icon>
       </button>
@@ -9,15 +9,15 @@
 
     <div class="modal-body">
       <input
-        [(ngModel)]="name"
-        placeholder="Nombre de la persona"
+        [(ngModel)]="nombre"
+        placeholder="Nombre del gasto"
         type="text"
         class="input-field"
       />
 
       <input
-        [(ngModel)]="amount"
-        placeholder="Cantidad"
+        [(ngModel)]="total"
+        placeholder="Total"
         type="number"
         min="0"
         step="0.01"
@@ -27,7 +27,7 @@
 
     <div class="modal-footer">
       <button class="btn-save" (click)="save()">
-        {{ isEdit ? "Actualizar" : "Agregar" }}
+        {{ isEdit ? "Actualizar" : "Guardar" }}
       </button>
     </div>
   </div>

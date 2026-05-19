@@ -9,10 +9,10 @@ const routes: Routes = [
     component: FolderPage,
   },
   {
-    path: 'edit/:expenseId',
+    path: 'edit/:gastoId',
     loadChildren: () =>
-      import('./edit-expense/edit-expense.module').then(
-        (m) => m.EditExpensePageModule,
+      import('./edit-gasto/edit-gasto.module').then(
+        (m) => m.EditGastoPageModule,
       ),
   },
 ];

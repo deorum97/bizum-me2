@@ -124,10 +124,6 @@ export class LoginPage implements OnInit {
       return 'Has cancelado el inicio de sesión con Google.';
     }
 
-    if (error instanceof Error && error.message) {
-      return error.message;
-    }
-
     switch (code) {
       case 'auth/invalid-email':
         return 'El correo no es válido.';
@@ -140,7 +136,7 @@ export class LoginPage implements OnInit {
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
-        return 'Correo o contraseña incorrectos.';
+        return 'Has introducido mal el email o la contraseña';
       default:
         return 'No se pudo iniciar sesión. Intenta de nuevo.';
     }

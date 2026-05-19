@@ -1,0 +1,45 @@
+<ion-content fullscreen class="main-page">
+  <div class="page-wrapper">
+    <ion-button class="add-amigo-btn" expand="block" (click)="addAmigo()">
+      <ion-icon slot="start" name="add-outline"></ion-icon>
+      Añadir amigo
+    </ion-button>
+
+    <section class="amigo-list">
+      @if (amigos.length === 0) {
+      <div class="empty-state">
+        <ion-icon name="people-outline"></ion-icon>
+        <p>No tienes amigos todavía</p>
+        <p class="subtitle">Añade un amigo para empezar</p>
+      </div>
+      } @for (amigo of amigos; track amigo.id) {
+      <ion-card class="amigo-card">
+        <ion-card-content class="amigo-main">
+          <div class="amigo-header-row">
+            <h3>{{ amigo.nombre }}</h3>
+            <button
+              class="icon-btn"
+              type="button"
+              (click)="deleteAmigo(amigo)"
+              aria-label="Eliminar amigo"
+            >
+              <ion-icon name="trash-outline"></ion-icon>
+            </button>
+          </div>
+
+          <div class="amigo-info">
+            <div class="info-block total-block">
+              <span class="label">Total</span>
+              <span class="value">{{ money(getTotal(amigo)) }}</span>
+            </div>
+            <div class="info-block debt-block">
+              <span class="label">Te debe</span>
+              <span class="value">{{ money(getBalance(amigo)) }}</span>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+      }
+    </section>
+  </div>
+</ion-content>

@@ -1,0 +1,189 @@
+.main-page {
+  --background: #ffffff;
+}
+
+.page-wrapper {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 14px;
+}
+
+.hero-card {
+  background: linear-gradient(180deg, #06114f 0%, #020631 100%);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 18px 18px 16px;
+  margin-bottom: 18px;
+  box-shadow: 0 16px 32px rgba(2, 6, 49, 0.18);
+}
+
+.hero-copy {
+  margin-bottom: 14px;
+
+  .eyebrow {
+    margin: 0 0 6px;
+    color: rgba(255, 255, 255, 0.68);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+}
+
+.add-amigo-btn {
+  --background: #020631;
+  --color: #ffffff;
+  --border-radius: 12px;
+  --box-shadow: none;
+  margin: 0;
+  margin-bottom: 14px;
+  min-height: 52px;
+  font-weight: 700;
+}
+
+.amigo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #7b8093;
+  border: 1px dashed #d7dae2;
+  border-radius: 20px;
+  background: #fafbfe;
+
+  ion-icon {
+    font-size: 56px;
+    color: #c7ccda;
+    margin-bottom: 16px;
+  }
+
+  p {
+    margin: 0;
+
+    &.subtitle {
+      font-size: 14px;
+      color: #bbb;
+    }
+  }
+}
+
+.amigo-card {
+  margin: 0;
+  border-radius: 20px;
+  border: 1px solid #c8ccd6;
+  box-shadow: none;
+  background: #ffffff;
+
+  ion-card-content {
+    padding: 16px 18px 18px;
+  }
+}
+
+.amigo-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+}
+
+.amigo-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    line-height: 1.15;
+    font-weight: 800;
+    color: #121428;
+  }
+}
+
+.amigo-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.info-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 72px;
+  justify-content: center;
+  border-radius: 14px;
+  background: #fafbfe;
+
+  .label {
+    font-size: 0.95rem;
+    color: #8f95a8;
+    font-weight: 500;
+    line-height: 1;
+    text-transform: none;
+  }
+
+  .value {
+    font-size: 1.35rem;
+    line-height: 1;
+    font-weight: 800;
+    color: #697089;
+  }
+
+  &.debt-block {
+    background: #fff8f9;
+
+    .value {
+      color: #f14362;
+    }
+  }
+
+  &.total-block {
+    .value {
+      color: #121428;
+    }
+  }
+}
+
+.icon-btn {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+
+  ion-icon {
+    font-size: 24px;
+    color: #d13d46;
+  }
+
+  &:active {
+    background-color: rgba(209, 61, 70, 0.08);
+  }
+}
+
+@media (max-width: 640px) {
+  .page-wrapper {
+    padding-top: calc(76px + env(safe-area-inset-top));
+  }
+  .info-block {
+    min-height: 60px;
+  }
+}

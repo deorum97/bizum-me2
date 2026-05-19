@@ -1,7 +1,7 @@
 <ion-header>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/folder/expenses"></ion-back-button>
+      <ion-back-button defaultHref="/folder/gastos"></ion-back-button>
     </ion-buttons>
     <ion-title>Editar Gasto</ion-title>
   </ion-toolbar>
@@ -12,7 +12,7 @@
     <div class="form-group">
       <label>Nombre del gasto</label>
       <ion-input
-        [(ngModel)]="title"
+        [(ngModel)]="nombre"
         placeholder="Nombre del gasto"
         type="text"
       ></ion-input>
@@ -30,19 +30,20 @@
     <div class="section">
       <h2>Personas que deben</h2>
 
-      @if (debtors.length === 0) {
+      @if (participantes.length === 0) {
       <p class="empty">Todavía no hay personas en este gasto.</p>
-      } @for (debtor of debtors; track debtor.id; let i = $index) {
-      <div class="debtor-item">
-        <div class="debtor-info">
-          <p class="debtor-name">{{ debtor.name }}</p>
-          <p class="debtor-amount">{{ money(debtor.amount) }}</p>
+      } @for (participante of participantes; track participante.id; let i =
+      $index) {
+      <div class="participante-item">
+        <div class="participante-info">
+          <p class="participante-name">{{ participante.nombre }}</p>
+          <p class="participante-amount">{{ money(participante.cantidad) }}</p>
         </div>
-        <div class="debtor-actions">
+        <div class="participante-actions">
           <button
             class="icon-btn"
             type="button"
-            (click)="editDebtor(debtor, i)"
+            (click)="editParticipante(participante, i)"
             aria-label="Editar persona"
           >
             <ion-icon name="pencil-outline"></ion-icon>
@@ -50,7 +51,7 @@
           <button
             class="icon-btn danger"
             type="button"
-            (click)="removeDebtor(i)"
+            (click)="removeParticipante(i)"
             aria-label="Eliminar persona"
           >
             <ion-icon name="trash-outline"></ion-icon>
@@ -59,7 +60,11 @@
       </div>
       }
 
-      <ion-button class="add-person-btn" expand="block" (click)="addDebtor()">
+      <ion-button
+        class="add-person-btn"
+        expand="block"
+        (click)="addParticipante()"
+      >
         <ion-icon slot="start" name="add-outline"></ion-icon>
         Agregar Persona
       </ion-button>
@@ -69,7 +74,7 @@
       <ion-button class="cancel-btn" expand="block" (click)="cancelEdit()">
         Cancelar
       </ion-button>
-      <ion-button class="save-btn" expand="block" (click)="saveExpense()">
+      <ion-button class="save-btn" expand="block" (click)="saveGasto()">
         Guardar Cambios
       </ion-button>
     </div>

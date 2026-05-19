@@ -1,15 +1,20 @@
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
-import { AlertController, ModalController } from '@ionic/angular';
 import {
-  ExpensesService,
-  Expense,
-  Debtor,
-} from '../core/expenses/expenses.service';
+  AlertController,
+  ModalController,
+  ToastController,
+  IonicModule,
+} from '@ionic/angular';
+import {
+  GastosService,
+  Gasto,
+  Participante,
+} from '../core/gastos/gastos.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AddEditExpenseModalComponent } from './modals/add-edit-expense-modal.component';
-import { AddEditDebtorModalComponent } from './modals/add-edit-debtor-modal.component';
+import { GastoFormModalComponent } from './modals/gasto-form-modal.component';
+import { ParticipanteFormModalComponent } from './modals/participante-form-modal.component';
 
 @Component({
   selector: 'app-folder',
@@ -19,23 +24,27 @@ import { AddEditDebtorModalComponent } from './modals/add-edit-debtor-modal.comp
 })
 export class FolderPage implements OnInit, OnDestroy {
   public folder!: string;
-  public expenses: Expense[] = [];
+  public gastos: Gasto[] = [];
   private destroy$ = new Subject<void>();
   private activatedRoute = inject(ActivatedRoute);
   private alertController = inject(AlertController);
   private modalController = inject(ModalController);
-  private expensesService = inject(ExpensesService);
+  private toastController = inject(ToastController);
+  private gastosService = inject(GastosService);
   private router = inject(Router);
+  // Inline modal state
+  public inlineGastoNombre: string = '';
+  public inlineGastoTotal: number | null = null;
 
   ngOnInit() {
     this.folder = this.activatedRoute.snapshot.paramMap.get('id') as string;
 
     // Cargar gastos del usuario actual
-    this.expensesService.loadExpenses();
-    this.expensesService.expenses$
+    this.gastosService.loadGastos();
+    this.gastosService.gastos$
       .pipe(takeUntil(this.destroy$))
-      .subscribe((expenses) => {
-        this.expenses = expenses;
+      .subscribe((gastos) => {
+        this.gastos = gastos;
       });
   }
 
@@ -44,13 +53,16 @@ export class FolderPage implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  public totalDebtors(expense: Expense): number {
-    return expense.debtors.reduce((sum, debtor) => sum + debtor.amount, 0);
+  public totalParticipantes(gasto: Gasto): number {
+    return gasto.participantes.reduce(
+      (sum, participante) => sum + participante.cantidad,
+      0,
+    );
   }
 
-  public async addExpense(): Promise<void> {
+  public async addGasto(): Promise<void> {
     const modal = await this.modalController.create({
-      component: AddEditExpenseModalComponent,
+      component: GastoFormModalComponent,
       componentProps: {},
     });
 
@@ -58,11 +70,11 @@ export class FolderPage implements OnInit, OnDestroy {
 
     const { data } = await modal.onDidDismiss();
     if (data) {
-      await this.expensesService.addExpense(data.title, data.total);
+      await this.gastosService.createGasto(data.nombre, data.total);
     }
   }
 
-  public async deleteExpense(expenseId: string): Promise<void> {
+  public async deleteGasto(gastoId: string): Promise<void> {
     const confirm = await this.alertController.create({
       header: 'Eliminar gasto',
       message: 'Esta acción no se puede deshacer.',
@@ -72,7 +84,7 @@ export class FolderPage implements OnInit, OnDestroy {
           text: 'Eliminar',
           role: 'destructive',
           handler: async () => {
-            await this.expensesService.deleteExpense(expenseId);
+            await this.gastosService.deleteGasto(gastoId);
           },
         },
       ],
@@ -81,13 +93,13 @@ export class FolderPage implements OnInit, OnDestroy {
     await confirm.present();
   }
 
-  public toggleDetails(expense: Expense): void {
-    expense.expanded = !expense.expanded;
+  public toggleDetails(gasto: Gasto): void {
+    gasto.expanded = !gasto.expanded;
   }
 
-  public async addDebtor(expense: Expense): Promise<void> {
+  public async addParticipante(gasto: Gasto): Promise<void> {
     const modal = await this.modalController.create({
-      component: AddEditDebtorModalComponent,
+      component: ParticipanteFormModalComponent,
       componentProps: {},
     });
 
@@ -95,24 +107,59 @@ export class FolderPage implements OnInit, OnDestroy {
 
     const { data } = await modal.onDidDismiss();
     if (data) {
-      await this.expensesService.addDebtor(expense.id, data.name, data.amount);
-      expense.expanded = true;
+      await this.gastosService.createParticipante(
+        gasto.id,
+        data.nombre,
+        data.cantidad,
+      );
+      gasto.expanded = true;
     }
   }
 
-  public async removeDebtor(expense: Expense, debtorId: string): Promise<void> {
-    await this.expensesService.removeDebtor(expense.id, debtorId);
+  public onInlineModalOpen(): void {
+    this.inlineGastoNombre = '';
+    this.inlineGastoTotal = null;
+  }
+
+  public async saveModalGasto(modal: any): Promise<void> {
+    const nombreTrimmed = String(this.inlineGastoNombre ?? '').trim();
+    const totalNum = Number(this.inlineGastoTotal);
+
+    if (!nombreTrimmed || !Number.isFinite(totalNum) || totalNum <= 0) {
+      const toast = await this.toastController.create({
+        message: 'Gasto agregado',
+        duration: 1500,
+        cssClass: 'white-toast',
+      });
+      await toast.present();
+      return;
+    }
+
+    await this.gastosService.createGasto(nombreTrimmed, totalNum);
+    // close modal
+    try {
+      await modal.dismiss();
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  public async removeParticipante(
+    gasto: Gasto,
+    participanteId: string,
+  ): Promise<void> {
+    await this.gastosService.removeParticipante(gasto.id, participanteId);
   }
 
   public money(value: number): string {
     return `${value.toFixed(2)} €`;
   }
 
-  public debtorLabel(count: number): string {
+  public participanteLabel(count: number): string {
     return count === 1 ? '1 persona' : `${count} personas`;
   }
 
-  public editExpense(expenseId: string): void {
-    this.router.navigate(['/folder', this.folder, 'edit', expenseId]);
+  public editGasto(gastoId: string): void {
+    this.router.navigate(['/folder', this.folder, 'edit', gastoId]);
   }
 }

@@ -1,25 +1,32 @@
 <ion-content fullscreen class="main-page">
   <div class="page-wrapper">
-    <ion-button class="add-expense-btn" expand="block" (click)="addExpense()">
+    <ion-button
+      id="add-modal"
+      class="add-gasto-btn"
+      expand="block"
+      (click)="addGasto()"
+    >
       <ion-icon slot="start" name="add-outline"></ion-icon>
       Agregar Gasto
     </ion-button>
 
-    <section class="expense-list">
-      @for (expense of expenses; track expense.id) {
+    <section class="gasto-list">
+      @for (gasto of gastos; track gasto.id) {
 
-      <ion-card class="expense-card">
+      <ion-card class="gasto-card">
         <ion-card-header>
-          <ion-card-title>{{ expense.title }}</ion-card-title>
+          <ion-card-title>{{ gasto.nombre }}</ion-card-title>
         </ion-card-header>
-        <ion-card-content class="expense-main">
+        <ion-card-content class="gasto-main">
           <div>
-            <p>Total: <span>{{ money(expense.total) }}</span></p>
-            @if (expense.debtors.length > 0) {
-            <p>Por cobrar: <span>{{ money(totalDebtors(expense)) }}</span></p>
+            <p>Total: <span>{{ money(gasto.total) }}</span></p>
+            @if (gasto.participantes.length > 0) {
+            <p>
+              Por cobrar: <span>{{ money(totalParticipantes(gasto)) }}</span>
+            </p>
             <p class="people-row">
               <ion-icon name="person-outline"></ion-icon>
-              {{ debtorLabel(expense.debtors.length) }}
+              {{ participanteLabel(gasto.participantes.length) }}
             </p>
             }
           </div>
@@ -27,7 +34,7 @@
             <button
               class="icon-btn"
               type="button"
-              (click)="editExpense(expense.id)"
+              (click)="editGasto(gasto.id)"
               aria-label="Editar gasto"
             >
               <ion-icon class="black" name="create-outline"></ion-icon>
@@ -35,7 +42,7 @@
             <button
               class="icon-btn"
               type="button"
-              (click)="deleteExpense(expense.id)"
+              (click)="deleteGasto(gasto.id)"
               aria-label="Eliminar gasto"
             >
               <ion-icon name="trash-outline"></ion-icon>
@@ -45,30 +52,30 @@
         <button
           class="details-toggle"
           type="button"
-          (click)="toggleDetails(expense)"
+          (click)="toggleDetails(gasto)"
         >
-          {{ expense.expanded ? 'Ocultar detalles' : 'Ver detalles' }}
+          {{ gasto.expanded ? 'Ocultar detalles' : 'Ver detalles' }}
           <ion-icon
-            [name]="expense.expanded ? 'chevron-up-outline' : 'chevron-down-outline'"
+            [name]="gasto.expanded ? 'chevron-up-outline' : 'chevron-down-outline'"
           ></ion-icon>
         </button>
 
-        @if (expense.expanded) {
+        @if (gasto.expanded) {
         <div class="details">
           <h3>Personas que deben:</h3>
 
-          @if (expense.debtors.length === 0) {
+          @if (gasto.participantes.length === 0) {
           <p class="empty">Todavia no hay personas en este gasto.</p>
-          } @for (debtor of expense.debtors; track debtor.id) {
-          <div class="debtor-item">
+          } @for (participante of gasto.participantes; track participante.id) {
+          <div class="participante-item">
             <div>
-              <p class="debtor-name">{{ debtor.name }}</p>
-              <p>{{ money(debtor.amount) }}</p>
+              <p class="participante-name">{{ participante.nombre }}</p>
+              <p>{{ money(participante.cantidad) }}</p>
             </div>
             <button
               class="icon-btn"
               type="button"
-              (click)="removeDebtor(expense, debtor.id)"
+              (click)="removeParticipante(gasto, participante.id)"
               aria-label="Eliminar persona"
             >
               <ion-icon name="trash-outline"></ion-icon>
@@ -79,7 +86,7 @@
           <ion-button
             class="add-person-btn"
             expand="block"
-            (click)="addDebtor(expense)"
+            (click)="addParticipante(gasto)"
           >
             <ion-icon slot="start" name="add-outline"></ion-icon>
             Agregar Persona
