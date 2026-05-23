@@ -79,6 +79,71 @@ ion-header ion-toolbar {
   }
 }
 
+.photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.photo-btn {
+  border: 1px solid #cfd3da;
+  background: #f6f6f7;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 0.85rem;
+  color: #172142;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* file input removed */
+
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pending-grid {
+  margin-top: 8px;
+}
+
+.photo-item {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d4d7de;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+
+  &.pending {
+    border-style: dashed;
+  }
+}
+
+.remove-photo {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(2, 6, 49, 0.8);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+
 .participante-item {
   background: var(--panel);
   border: 1px solid #cfd3da;

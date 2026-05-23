@@ -65,6 +65,15 @@ ion-card-title {
   gap: 12px;
 }
 
+.gasto-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #cfd3da;
+  flex: 0 0 auto;
+}
+
 .gasto-main p {
   margin: 6px 0 0;
   color: var(--muted);

@@ -9,10 +9,13 @@ import {
   GastosService,
   Gasto,
   Participante,
+  GastoPhoto,
 } from '../../core/gastos/gastos.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ParticipanteFormModalComponent } from '../modals/participante-form-modal.component';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { PhotoViewerModalComponent } from '../../shared/photo-viewer-modal.component';
 
 @Component({
   selector: 'app-edit-gasto',
@@ -26,6 +29,9 @@ export class EditGastoPage implements OnInit, OnDestroy {
   public nombre: string = '';
   public total: number = 0;
   public participantes: Participante[] = [];
+  public photos: GastoPhoto[] = [];
+  public newPhotoDataUrls: string[] = [];
+  private removedPhotoIds: string[] = [];
 
   private destroy$ = new Subject<void>();
   private activatedRoute = inject(ActivatedRoute);
@@ -49,6 +55,7 @@ export class EditGastoPage implements OnInit, OnDestroy {
           this.nombre = found.nombre;
           this.total = found.total;
           this.participantes = JSON.parse(JSON.stringify(found.participantes));
+          this.photos = JSON.parse(JSON.stringify(found.photos || []));
         }
       });
   }
@@ -79,17 +86,31 @@ export class EditGastoPage implements OnInit, OnDestroy {
         totalNum,
       );
 
-      // Sincronizar participantes: añadir nuevos, actualizar existentes y eliminar los borrados
+      for (const photoId of this.removedPhotoIds) {
+        await this.gastosService.removePhotoFromGasto(this.gastoId, photoId);
+      }
+
+      if (this.newPhotoDataUrls.length > 0) {
+        await this.gastosService.addPhotosToGasto(
+          this.gastoId,
+          this.newPhotoDataUrls,
+        );
+        const toast = await this.toastController.create({
+          message: 'Fotos subidas correctamente',
+          duration: 1800,
+          color: 'success',
+        });
+        await toast.present();
+      }
+
       if (this.gasto) {
         const original = this.gasto.participantes || [];
-
-        // Añadir o actualizar los participantes actuales
+        // comprobar lo qeu se cambia y actualizar y añadir gente
         for (const participante of this.participantes) {
           const originalParticipante = original.find(
             (d) => d.id === participante.id,
           );
           if (!originalParticipante) {
-            // Nuevo participante: usar createParticipante (genera id en backend)
             await this.gastosService.createParticipante(
               this.gastoId,
               participante.nombre,
@@ -99,7 +120,6 @@ export class EditGastoPage implements OnInit, OnDestroy {
             originalParticipante.nombre !== participante.nombre ||
             originalParticipante.cantidad !== participante.cantidad
           ) {
-            // Existente modificado
             await this.gastosService.updateParticipante(
               this.gastoId,
               participante.id,
@@ -109,7 +129,6 @@ export class EditGastoPage implements OnInit, OnDestroy {
           }
         }
 
-        // Eliminar los participantes que estaban y ya no están
         const currentIds = new Set(this.participantes.map((d) => d.id));
         for (const orig of original) {
           if (!currentIds.has(orig.id)) {
@@ -129,7 +148,9 @@ export class EditGastoPage implements OnInit, OnDestroy {
     } catch (error) {
       const alert = await this.alertController.create({
         header: 'Error',
-        message: 'No se pudo actualizar el gasto',
+        message:
+          'No se pudo actualizar el gasto: ' +
+          String((error as any)?.message || error),
         buttons: [{ text: 'OK' }],
       });
       await alert.present();
@@ -201,10 +222,112 @@ export class EditGastoPage implements OnInit, OnDestroy {
     this.router.navigate(['/folder', 'gastos']);
   }
 
+  public photoSrc(photo: GastoPhoto): string | null {
+    return photo.url || photo.localDataUrl || null;
+  }
+
+  public async openPhotoViewer(photos: any[], startIndex = 0) {
+    const srcs = (photos || [])
+      .map((p) => (typeof p === 'string' ? p : p?.url || p?.localDataUrl))
+      .filter(Boolean) as string[];
+    if (this.newPhotoDataUrls.length > 0) srcs.push(...this.newPhotoDataUrls);
+    if (srcs.length === 0) return;
+    const modal = await this.modalController.create({
+      component: PhotoViewerModalComponent,
+      componentProps: { photos: srcs, startIndex },
+      cssClass: 'photo-viewer-modal',
+    });
+    await modal.present();
+  }
+
+  public async addPhotoFromCamera(): Promise<void> {
+    try {
+      const photo = await Camera.getPhoto({
+        quality: 75,
+        allowEditing: false,
+        source: CameraSource.Camera,
+        resultType: CameraResultType.DataUrl,
+      });
+
+      if (!photo.dataUrl) return;
+      const compressed = await this.compressDataUrl(photo.dataUrl);
+      this.newPhotoDataUrls = [...this.newPhotoDataUrls, compressed];
+    } catch (_) {
+      const toast = await this.toastController.create({
+        message: 'No se pudo abrir la camara',
+        duration: 1800,
+        color: 'warning',
+      });
+      await toast.present();
+    }
+  }
+
+  public async addPhotoFromGallery(): Promise<void> {
+    try {
+      const photo = await Camera.getPhoto({
+        quality: 75,
+        allowEditing: false,
+        source: CameraSource.Photos,
+        resultType: CameraResultType.DataUrl,
+      });
+
+      if (!photo.dataUrl) return;
+      const compressed = await this.compressDataUrl(photo.dataUrl);
+      this.newPhotoDataUrls = [...this.newPhotoDataUrls, compressed];
+    } catch (_) {
+      const toast = await this.toastController.create({
+        message: 'No se pudo abrir la galeria',
+        duration: 1800,
+        color: 'warning',
+      });
+      await toast.present();
+    }
+  }
+
+  public removeExistingPhoto(index: number): void {
+    const target = this.photos[index];
+    if (!target) return;
+    this.photos.splice(index, 1);
+    if (target.id) {
+      this.removedPhotoIds = [...this.removedPhotoIds, target.id];
+    }
+  }
+
+  public removeNewPhoto(index: number): void {
+    this.newPhotoDataUrls = this.newPhotoDataUrls.filter((_, i) => i !== index);
+  }
+
   public money(cantidad: number): string {
     return new Intl.NumberFormat('es-ES', {
       style: 'currency',
       currency: 'EUR',
     }).format(cantidad);
+  }
+
+  private async compressDataUrl(dataUrl: string): Promise<string> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1400;
+        const ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
+        const width = Math.round(img.width * ratio);
+        const height = Math.round(img.height * ratio);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
   }
 }

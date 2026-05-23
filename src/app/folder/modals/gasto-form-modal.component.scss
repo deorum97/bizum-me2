@@ -4,22 +4,23 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.05);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  backdrop-filter: blur(2px);
+  backdrop-filter: none;
+  padding: 24px;
 }
 
 .modal-card {
-  background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(8px);
+  background: transparent;
+  backdrop-filter: none;
   border-radius: 12px;
-  width: 90%;
-  max-width: 400px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
+  width: var(--width, 90%);
+  max-width: var(--max-width, 400px);
+  box-shadow: none;
+  overflow: visible;
 }
 
 .modal-header {
@@ -80,6 +81,74 @@
   &::placeholder {
     color: #9ca3af;
   }
+}
+
+.photos-section {
+  margin-top: 4px;
+}
+
+.photos-title {
+  margin: 6px 0 10px;
+  color: #172142;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.photo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.photo-btn {
+  border: 1px solid #cfd3da;
+  background: #f6f6f7;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 0.85rem;
+  color: #172142;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* file input removed */
+
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.photo-item {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d4d7de;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+}
+
+.remove-photo {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(2, 6, 49, 0.8);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
 }
 
 .modal-footer {

@@ -93,7 +93,6 @@ export class AmigosService {
         snapshot.docs.forEach((doc) => {
           const data = doc.data() as any;
           const participantes = data.participantes || [];
-          const gastoTotal = Number(data.total) || 0;
           const participante = participantes.find(
             (p: any) =>
               String(p.nombre || '')
@@ -101,7 +100,7 @@ export class AmigosService {
                 .toLowerCase() === normalizedName,
           );
           if (participante) {
-            total += gastoTotal;
+            total += Number(participante.cantidad) || 0;
             if (!Boolean(participante.haPagado)) {
               balance += Number(participante.cantidad) || 0;
             }
@@ -121,7 +120,7 @@ export class AmigosService {
   }
 
   /**
-   * Obtiene los amigos con balance calculado
+   * Obtiene los amigos yel balance
    */
   public getAmigosWithBalance(): Observable<Amigo[]> {
     return this.amigos$.pipe(
@@ -138,7 +137,7 @@ export class AmigosService {
     const user = this.auth.currentUser;
     if (!user) throw new Error('No user logged in');
 
-    // Verificar si el amigo ya existe
+    // compueba si el amigo ya existe
     const existingAmigo = this.amigosSubject.value.find(
       (a) => a.nombre.toLowerCase() === nombre.toLowerCase(),
     );

@@ -15,6 +15,7 @@ import { takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { GastoFormModalComponent } from './modals/gasto-form-modal.component';
 import { ParticipanteFormModalComponent } from './modals/participante-form-modal.component';
+import { PhotoViewerModalComponent } from '../shared/photo-viewer-modal.component';
 
 @Component({
   selector: 'app-folder',
@@ -32,14 +33,12 @@ export class FolderPage implements OnInit, OnDestroy {
   private toastController = inject(ToastController);
   private gastosService = inject(GastosService);
   private router = inject(Router);
-  // Inline modal state
   public inlineGastoNombre: string = '';
   public inlineGastoTotal: number | null = null;
 
   ngOnInit() {
     this.folder = this.activatedRoute.snapshot.paramMap.get('id') as string;
 
-    // Cargar gastos del usuario actual
     this.gastosService.loadGastos();
     this.gastosService.gastos$
       .pipe(takeUntil(this.destroy$))
@@ -71,7 +70,31 @@ export class FolderPage implements OnInit, OnDestroy {
 
     const { data } = await modal.onDidDismiss();
     if (data) {
-      await this.gastosService.createGasto(data.nombre, data.total);
+      const photoUrls = data.newPhotoDataUrls || [];
+      try {
+        const gastoId = await this.gastosService.createGasto(
+          data.nombre,
+          data.total,
+          photoUrls,
+        );
+
+        if (photoUrls.length > 0) {
+          const toast = await this.toastController.create({
+            message: 'Gasto creado y fotos subidas',
+            duration: 2000,
+            cssClass: 'white-toast',
+          });
+          await toast.present();
+        }
+      } catch (err) {
+        const toast = await this.toastController.create({
+          message:
+            'Error creando gasto: ' + String((err as any)?.message || err),
+          duration: 3000,
+          cssClass: 'white-toast',
+        });
+        await toast.present();
+      }
     }
   }
 
@@ -137,12 +160,9 @@ export class FolderPage implements OnInit, OnDestroy {
     }
 
     await this.gastosService.createGasto(nombreTrimmed, totalNum);
-    // close modal
     try {
       await modal.dismiss();
-    } catch (e) {
-      // ignore
-    }
+    } catch (e) {}
   }
 
   public async removeParticipante(
@@ -170,6 +190,25 @@ export class FolderPage implements OnInit, OnDestroy {
 
   public participanteLabel(count: number): string {
     return count === 1 ? '1 persona' : `${count} personas`;
+  }
+
+  public firstPhotoSrc(gasto: Gasto): string | null {
+    const firstPhoto = gasto.photos?.[0];
+    if (!firstPhoto) return null;
+    return firstPhoto.url || firstPhoto.localDataUrl || null;
+  }
+
+  public async openPhotoViewer(photos: any[], startIndex = 0) {
+    const srcs = (photos || [])
+      .map((p) => (typeof p === 'string' ? p : p?.url || p?.localDataUrl))
+      .filter(Boolean) as string[];
+    if (srcs.length === 0) return;
+    const modal = await this.modalController.create({
+      component: PhotoViewerModalComponent,
+      componentProps: { photos: srcs, startIndex },
+      cssClass: 'photo-viewer-modal',
+    });
+    await modal.present();
   }
 
   public editGasto(gastoId: string): void {

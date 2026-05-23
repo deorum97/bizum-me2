@@ -23,6 +23,46 @@
         step="0.01"
         class="input-field"
       />
+
+      <div class="photos-section">
+        <p class="photos-title">Fotos del gasto</p>
+        <div class="photo-actions">
+          <button
+            type="button"
+            class="photo-btn"
+            (click)="addPhotoFromCamera()"
+          >
+            <ion-icon name="camera-outline"></ion-icon>
+            Camara
+          </button>
+          <button
+            type="button"
+            class="photo-btn"
+            (click)="addPhotoFromGallery()"
+          >
+            <ion-icon name="images-outline"></ion-icon>
+            Galeria
+          </button>
+          <!-- Archivos button removed: only Camara and Galeria remain -->
+        </div>
+
+        @if (photoDataUrls.length > 0) {
+          <div class="photos-grid">
+            @for (photo of photoDataUrls; track $index; let i = $index) {
+              <div class="photo-item">
+                <img [src]="photo" alt="Foto del gasto" />
+                <button
+                  type="button"
+                  class="remove-photo"
+                  (click)="removePhoto(i)"
+                >
+                  <ion-icon name="close-circle"></ion-icon>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
     </div>
 
     <div class="modal-footer">

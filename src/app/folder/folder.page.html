@@ -18,9 +18,23 @@
           <ion-card-title>{{ gasto.nombre }}</ion-card-title>
         </ion-card-header>
         <ion-card-content class="gasto-main">
+          @if (firstPhotoSrc(gasto); as photoSrc) {
+          <img
+            class="gasto-thumb"
+            [src]="photoSrc"
+            alt="Foto del gasto"
+            (click)="openPhotoViewer(gasto.photos,0)"
+          />
+          }
           <div>
             <p>Total: <span>{{ money(gasto.total) }}</span></p>
-            @if (gasto.participantes.length > 0) {
+            @if (gasto.photos.length > 0) {
+            <p class="people-row">
+              <ion-icon name="images-outline"></ion-icon>
+              {{ gasto.photos.length }} foto{{ gasto.photos.length === 1 ? '' :
+              's' }}
+            </p>
+            } @if (gasto.participantes.length > 0) {
             <p>
               Por cobrar: <span>{{ money(totalParticipantes(gasto)) }}</span>
             </p>

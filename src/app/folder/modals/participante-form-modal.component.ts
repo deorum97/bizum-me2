@@ -25,7 +25,6 @@ export class ParticipanteFormModalComponent implements OnInit {
   public showSuggestions = false;
 
   ngOnInit(): void {
-    // Los datos vienen via @Input
     this.amigosService.loadAmigos();
     this.amigosService.amigos$.subscribe((amigos) => {
       this.amigos = amigos;
@@ -60,7 +59,6 @@ export class ParticipanteFormModalComponent implements OnInit {
   }
 
   public onInputBlur(): void {
-    // Pequeño delay para permitir que se ejecute el click en las sugerencias
     setTimeout(() => {
       this.showSuggestions = false;
     }, 150);

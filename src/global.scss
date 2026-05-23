@@ -69,7 +69,6 @@ ion-content {
   }
 }
 
-// estilo del toast, debe estar en el global
 .white-toast {
   --background: #ffffff;
   --color: #000000;
@@ -80,6 +79,7 @@ ion-content {
 ion-modal {
   --height: 50%;
   --border-radius: 16px;
+  --width: 90%;
   //--box-shadow:
   //0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
@@ -90,7 +90,7 @@ ion-modal::part(backdrop) {
 }
 
 ion-modal.gasto-modal {
-  --width: 90%;
+  //--width: 90%;
   --max-width: 400px;
   --height: 50%;
   --border-radius: 12px;
