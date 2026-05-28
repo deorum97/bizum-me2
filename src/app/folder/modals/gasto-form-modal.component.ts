@@ -107,8 +107,6 @@ export class GastoFormModalComponent implements OnInit {
     this.photoDataUrls = this.photoDataUrls.filter((_, i) => i !== index);
   }
 
-  // removed: helper to convert File -> data URL (file input removed)
-
   private async compressDataUrl(dataUrl: string): Promise<string> {
     return new Promise((resolve) => {
       const img = new Image();

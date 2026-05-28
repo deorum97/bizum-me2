@@ -17,7 +17,7 @@ export class ParticipanteFormModalComponent implements OnInit {
   private amigosService = inject(AmigosService);
 
   @Input() nombre: string = '';
-  @Input() cantidad: number = 0;
+  @Input() cantidad?: number;
   @Input() isEdit: boolean = false;
 
   public amigos: Amigo[] = [];
