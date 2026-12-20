@@ -43,7 +43,7 @@ export class LoginPage implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((user) => {
         if (user) {
-          void this.router.navigateByUrl('/folder/inbox', { replaceUrl: true });
+          void this.router.navigateByUrl('/folder/gastos', { replaceUrl: true });
         }
       });
   }
@@ -70,7 +70,7 @@ export class LoginPage implements OnInit {
         await this.authService.signInWithEmail(email, password);
       }
 
-      await this.router.navigateByUrl('/folder/inbox', { replaceUrl: true });
+      await this.router.navigateByUrl('/folder/gastos', { replaceUrl: true });
     } catch (error) {
       this.errorMessage = this.resolveErrorMessage(error);
     } finally {
@@ -88,7 +88,7 @@ export class LoginPage implements OnInit {
 
     try {
       await this.authService.signInWithGoogle();
-      await this.router.navigateByUrl('/folder/inbox', { replaceUrl: true });
+      await this.router.navigateByUrl('/folder/gastos', { replaceUrl: true });
     } catch (error) {
       this.errorMessage = this.resolveErrorMessage(error);
     } finally {

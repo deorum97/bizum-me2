@@ -1,4 +1,5 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, Input, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ModalController } from '@ionic/angular';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -15,6 +16,7 @@ import { AmigosService, Amigo } from '../../core/amigos/amigos.service';
 export class ParticipanteFormModalComponent implements OnInit {
   private modalController = inject(ModalController);
   private amigosService = inject(AmigosService);
+  private destroyRef = inject(DestroyRef);
 
   @Input() nombre: string = '';
   @Input() cantidad?: number;
@@ -25,8 +27,9 @@ export class ParticipanteFormModalComponent implements OnInit {
   public showSuggestions = false;
 
   ngOnInit(): void {
-    this.amigosService.loadAmigos();
-    this.amigosService.amigos$.subscribe((amigos) => {
+    this.amigosService.amigos$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((amigos) => {
       this.amigos = amigos;
       this.updateSuggestions();
     });
@@ -74,7 +77,7 @@ export class ParticipanteFormModalComponent implements OnInit {
 
     await this.modalController.dismiss({
       nombre: nombreTrimmed,
-      cantidad: cantidadNum,
+      cantidad: Math.round(cantidadNum * 100) / 100,
     });
   }
 

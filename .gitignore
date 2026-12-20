@@ -73,3 +73,9 @@ Thumbs.db
 .firebase
 *-debug.log
 .runtimeconfig.json
+build_output.txt
+
+# APK generado por generar-apk.bat y su log
+BizumMe.apk
+generar-apk.log
+publicar-release.log

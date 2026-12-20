@@ -1,12 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import {
-  browserLocalPersistence,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithCredential,
-  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -37,10 +35,7 @@ export class AuthService {
     this.readySubject.asObservable();
 
   constructor() {
-    void setPersistence(this.auth, browserLocalPersistence).catch(
-      () => undefined,
-    );
-
+    // La persistencia (sesión guardada en el móvil) se configura en app.module.
     onAuthStateChanged(this.auth, (user) => {
       this.userSubject.next(user);
       if (!this.readySubject.value) {

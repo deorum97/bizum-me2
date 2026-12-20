@@ -1,3 +1,9 @@
+plugins {
+    // Descarga automáticamente el JDK 21 que piden los plugins de Capacitor 8
+    // si no está instalado en el ordenador.
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+}
+
 include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')

@@ -5,6 +5,15 @@ const config: CapacitorConfig = {
   appName: 'BizumMe',
   webDir: 'www',
   plugins: {
+    SystemBars: {
+      // Iconos oscuros sobre fondo blanco y márgenes seguros como variables CSS.
+      style: 'LIGHT',
+      insetsHandling: 'css',
+    },
+    Keyboard: {
+      // El contenido se ajusta al abrir el teclado y no queda tapado.
+      resizeOnFullScreen: true,
+    },
     Camera: {
       promptLabelHeader: 'Permisos de fotos',
       promptLabelPhoto: 'Elegir de galeria',

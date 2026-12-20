@@ -197,3 +197,27 @@ ion-card-title {
     padding: 18px;
   }
 }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #7b8093;
+  border: 1px dashed #d7dae2;
+  border-radius: 20px;
+  background: #fafbfe;
+
+  ion-icon {
+    font-size: 56px;
+    color: #c7ccda;
+    margin-bottom: 16px;
+  }
+
+  p {
+    margin: 0;
+
+    &.subtitle {
+      font-size: 14px;
+      color: #bbb;
+    }
+  }
+}

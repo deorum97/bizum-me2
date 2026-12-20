@@ -133,7 +133,12 @@
       <ion-button class="cancel-btn" expand="block" (click)="cancelEdit()">
         Cancelar
       </ion-button>
-      <ion-button class="save-btn" expand="block" (click)="saveGasto()">
+      <ion-button
+        class="save-btn"
+        expand="block"
+        [disabled]="saving"
+        (click)="saveGasto()"
+      >
         Guardar Cambios
       </ion-button>
     </div>

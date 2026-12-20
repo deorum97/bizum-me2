@@ -6,10 +6,22 @@ import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
 
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
-import { getAuth, provideAuth } from '@angular/fire/auth';
-import { getFirestore, provideFirestore } from '@angular/fire/firestore';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import {
+  browserLocalPersistence,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  provideAuth,
+} from '@angular/fire/auth';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentSingleTabManager,
+  provideFirestore,
+} from '@angular/fire/firestore';
 import { getStorage, provideStorage } from '@angular/fire/storage';
+import { Capacitor } from '@capacitor/core';
 import { environment } from '../environments/environment';
 
 @NgModule({
@@ -18,9 +30,31 @@ import { environment } from '../environments/environment';
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideFirebaseApp(() => initializeApp(environment.firebaseConfig)),
-    provideAuth(() => getAuth()),
-    provideFirestore(() => getFirestore()),
-    provideStorage(() => getStorage()),
+    // La sesión se guarda en el dispositivo: no hay que iniciar sesión cada vez.
+    provideAuth(() =>
+      Capacitor.isNativePlatform()
+        ? initializeAuth(getApp(), {
+            persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+          })
+        : getAuth(),
+    ),
+    // Caché persistente: los datos se pueden ver y editar sin internet
+    // y se sincronizan solos cuando vuelve la conexión.
+    provideFirestore(() =>
+      initializeFirestore(getApp(), {
+        localCache: persistentLocalCache({
+          tabManager: persistentSingleTabManager(undefined),
+        }),
+      }),
+    ),
+    provideStorage(() => {
+      const storage = getStorage();
+      // Sin conexión no tiene sentido reintentar durante minutos:
+      // las fotos quedan en cola y se suben al volver la red.
+      storage.maxUploadRetryTime = 60_000;
+      storage.maxOperationRetryTime = 30_000;
+      return storage;
+    }),
   ],
   bootstrap: [AppComponent],
 })

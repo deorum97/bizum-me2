@@ -4,8 +4,10 @@ import { authGuard } from './core/auth/auth.guard';
 
 const routes: Routes = [
   {
+    // Si hay sesión guardada se entra directo a los gastos;
+    // si no, el guard manda al login.
     path: '',
-    redirectTo: 'login',
+    redirectTo: 'folder/gastos',
     pathMatch: 'full',
   },
   {
@@ -30,6 +32,10 @@ const routes: Routes = [
     canActivate: [authGuard],
     loadChildren: () =>
       import('./amigos/amigos.module').then((m) => m.AmigosPageModule),
+  },
+  {
+    path: '**',
+    redirectTo: 'folder/gastos',
   },
 ];
 

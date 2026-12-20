@@ -203,3 +203,18 @@ ion-modal.gasto-modal .btn-save:hover {
 ion-modal.gasto-modal .btn-save:active {
   opacity: 0.8;
 }
+
+/* Márgenes del notch y de las barras del sistema en Android (edge-to-edge).
+   Capacitor inyecta --safe-area-inset-*; si no existen se usa env(). */
+:root {
+  --ion-safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top));
+  --ion-safe-area-bottom: var(
+    --safe-area-inset-bottom,
+    env(safe-area-inset-bottom)
+  );
+  --ion-safe-area-left: var(--safe-area-inset-left, env(safe-area-inset-left));
+  --ion-safe-area-right: var(
+    --safe-area-inset-right,
+    env(safe-area-inset-right)
+  );
+}

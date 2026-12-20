@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "851726463310-erhf4nrfvpjdfph96gp781i10idnu7j0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deorum.bizumme",
+            "certificate_hash": "5ae160d6f1090fa8483caf6325d6e0260e361e25"
+          }
+        },
+        {
+          "client_id": "851726463310-vlbmbl63lik9qv446rq5id8c33hir423.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deorum.bizumme",
+            "certificate_hash": "db4fe31aec1a4df5b51a53fdc3905a275fd5e624"
+          }
+        },
+        {
           "client_id": "851726463310-evepenfl6ve3f8tntm3v5e361j24vb9h.apps.googleusercontent.com",
           "client_type": 3
         }

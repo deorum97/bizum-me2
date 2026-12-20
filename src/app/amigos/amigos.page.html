@@ -37,6 +37,18 @@
               <span class="value">{{ money(getBalance(amigo)) }}</span>
             </div>
           </div>
+
+          @if (getBalance(amigo) > 0) {
+          <ion-button
+            class="remind-btn"
+            expand="block"
+            fill="outline"
+            (click)="recordar(amigo)"
+          >
+            <ion-icon slot="start" name="share-social-outline"></ion-icon>
+            Recordar pago
+          </ion-button>
+          }
         </ion-card-content>
       </ion-card>
       }

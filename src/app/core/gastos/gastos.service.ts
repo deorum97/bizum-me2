@@ -1,25 +1,29 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import {
   Firestore,
+  Timestamp,
   collection,
-  query,
-  where,
-  onSnapshot,
-  addDoc,
   deleteDoc,
   doc,
-  writeBatch,
-  Timestamp,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
 } from '@angular/fire/firestore';
-import { Auth } from '@angular/fire/auth';
 import {
   Storage,
+  deleteObject,
+  getDownloadURL,
   ref,
   uploadString,
-  getDownloadURL,
-  deleteObject,
 } from '@angular/fire/storage';
-import { Observable, BehaviorSubject } from 'rxjs';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { BehaviorSubject, distinctUntilChanged, map } from 'rxjs';
+
+import { AuthService } from '../auth/auth.service';
+import { PhotoService } from '../photos/photo.service';
 
 export interface Participante {
   id: string;
@@ -32,7 +36,8 @@ export interface GastoPhoto {
   id: string;
   url?: string;
   storagePath?: string;
-  localDataUrl?: string;
+  /** true mientras la foto solo está en el móvil y falta subirla. */
+  pending?: boolean;
 }
 
 export interface Gasto {
@@ -46,73 +51,67 @@ export interface Gasto {
   expanded?: boolean;
 }
 
+export interface GastoChanges {
+  nombre: string;
+  total: number;
+  participantes: Participante[];
+  /** Fotos que se mantienen (ya existentes). */
+  photos: GastoPhoto[];
+  /** Fotos nuevas (data URL) para añadir. */
+  newPhotoDataUrls: string[];
+}
+
+/**
+ * Todas las escrituras van a la caché local de Firestore y NO esperan a que
+ * el servidor confirme: así la app responde igual con o sin internet, y
+ * Firestore sincroniza en cuanto hay conexión.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class GastosService {
   private readonly firestore = inject(Firestore);
-  private readonly auth = inject(Auth);
   private readonly storage = inject(Storage);
-  private gastosSubject = new BehaviorSubject<Gasto[]>([]);
-  public gastos$ = this.gastosSubject.asObservable();
+  private readonly authService = inject(AuthService);
+  private readonly photos = inject(PhotoService);
+  private readonly zone = inject(NgZone);
 
-  private readonly photoCachePrefix = 'gasto-photo-cache:';
+  private readonly gastosSubject = new BehaviorSubject<Gasto[]>([]);
+  public readonly gastos$ = this.gastosSubject.asObservable();
+
   private unsubscribe: (() => void) | null = null;
+  private uid: string | null = null;
+  private syncing = false;
+  private readonly failedUploads = new Set<string>();
 
-  public loadGastos(): void {
-    const user = this.auth.currentUser;
-    if (!user) return;
+  constructor() {
+    // Escucha los gastos del usuario con sesión y limpia todo al salir.
+    this.authService.user$
+      .pipe(
+        map((user) => user?.uid ?? null),
+        distinctUntilChanged(),
+      )
+      .subscribe((uid) => this.listen(uid));
 
-    if (this.unsubscribe) this.unsubscribe();
-
-    const q = query(
-      collection(this.firestore, 'gastos'),
-      where('userId', '==', user.uid),
-    );
-
-    this.unsubscribe = onSnapshot(q, (snapshot) => {
-      const expandedById = new Map(
-        this.gastosSubject.value.map((gasto) => [
-          gasto.id,
-          Boolean(gasto.expanded),
-        ]),
-      );
-      const gastos = snapshot.docs.map((doc) => {
-        const data = doc.data() as any;
-        const photosFromDb = Array.isArray(data.photos) ? data.photos : [];
-        const cacheByPhotoId = this.readPhotoCache(doc.id);
-
-        return {
-          id: doc.id,
-          userId: data.userId,
-          nombre: data.nombre || data.title || '',
-          total: data.total,
-          participantes: (data.participantes || []).map(
-            (participante: any) => ({
-              id: participante.id,
-              nombre: participante.nombre,
-              cantidad: participante.cantidad,
-              haPagado: Boolean(participante.haPagado),
-            }),
-          ),
-          photos: photosFromDb.map((photo: any) => ({
-            id: String(photo.id || this.createPhotoId()),
-            url: typeof photo.url === 'string' ? photo.url : undefined,
-            storagePath:
-              typeof photo.storagePath === 'string'
-                ? photo.storagePath
-                : undefined,
-            localDataUrl:
-              typeof cacheByPhotoId[String(photo.id)] === 'string'
-                ? cacheByPhotoId[String(photo.id)]
-                : undefined,
-          })),
-          createdAt: data.createdAt,
-          expanded: expandedById.get(doc.id) || false,
-        } as Gasto;
-      });
-      this.gastosSubject.next(gastos);
+    // Reintentar la subida de fotos al recuperar conexión o volver a la app.
+    window.addEventListener('online', () => {
+      this.failedUploads.clear();
+      void this.syncPendingPhotos();
     });
+    if (Capacitor.isNativePlatform()) {
+      void App.addListener('resume', () => void this.syncPendingPhotos());
+    }
+  }
+
+  /** Se mantiene por compatibilidad: la escucha ya arranca sola. */
+  public loadGastos(): void {}
+
+  public getGasto(gastoId: string): Gasto | undefined {
+    return this.gastosSubject.value.find((g) => g.id === gastoId);
+  }
+
+  public photoSrc(photo: GastoPhoto): string | null {
+    return this.photos.localSrc(photo.id) ?? photo.url ?? null;
   }
 
   public async createGasto(
@@ -120,40 +119,56 @@ export class GastosService {
     total: number,
     photoDataUrls: string[] = [],
   ): Promise<string> {
-    const user = this.auth.currentUser;
-    if (!user) throw new Error('No user logged in');
+    const uid = this.requireUid();
+    const gastoRef = doc(collection(this.firestore, 'gastos'));
+    const photos = await this.storeNewPhotos(gastoRef.id, photoDataUrls);
 
-    const gastoRef = await addDoc(collection(this.firestore, 'gastos'), {
-      userId: user.uid,
-      nombre,
-      total,
-      participantes: [],
-      photos: [],
-      createdAt: Timestamp.now(),
-    });
-
-    if (photoDataUrls.length === 0) return gastoRef.id;
-
-    const photos = await this.uploadPhotos(
-      user.uid,
-      gastoRef.id,
-      photoDataUrls,
+    this.write(
+      setDoc(gastoRef, {
+        userId: uid,
+        nombre,
+        total,
+        participantes: [],
+        photos,
+        createdAt: Timestamp.now(),
+      }),
     );
-    const batch = writeBatch(this.firestore);
-    batch.update(gastoRef, {
-      photos: photos.map((photo) => ({
-        id: photo.id,
-        url: photo.url,
-        storagePath: photo.storagePath,
-      })),
-    });
-    await batch.commit();
-    this.writePhotoCache(gastoRef.id, photos);
+    void this.syncPendingPhotos();
     return gastoRef.id;
   }
 
+  /** Guarda todos los cambios de la pantalla de edición en una sola escritura. */
+  public async saveGasto(gastoId: string, changes: GastoChanges) {
+    const current = this.getGasto(gastoId);
+    const keptIds = new Set(changes.photos.map((p) => p.id));
+    const removed = (current?.photos ?? []).filter((p) => !keptIds.has(p.id));
+    const added = await this.storeNewPhotos(
+      gastoId,
+      changes.newPhotoDataUrls,
+    );
+
+    this.write(
+      updateDoc(doc(this.firestore, 'gastos', gastoId), {
+        nombre: changes.nombre,
+        total: changes.total,
+        participantes: changes.participantes.map((p) => ({
+          id: p.id,
+          nombre: p.nombre,
+          cantidad: p.cantidad,
+          haPagado: Boolean(p.haPagado),
+        })),
+        photos: [...changes.photos, ...added].map((p) => this.cleanPhoto(p)),
+      }),
+    );
+
+    removed.forEach((photo) => void this.deletePhotoFiles(photo));
+    void this.syncPendingPhotos();
+  }
+
   public async deleteGasto(gastoId: string): Promise<void> {
-    await deleteDoc(doc(this.firestore, 'gastos', gastoId));
+    const gasto = this.getGasto(gastoId);
+    this.write(deleteDoc(doc(this.firestore, 'gastos', gastoId)));
+    (gasto?.photos ?? []).forEach((photo) => void this.deletePhotoFiles(photo));
   }
 
   public async createParticipante(
@@ -161,151 +176,19 @@ export class GastosService {
     nombre: string,
     cantidad: number,
   ): Promise<void> {
-    const participanteId = Math.random().toString(36).substr(2, 9);
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-
-    const batch = writeBatch(this.firestore);
-    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
-
-    if (gasto) {
-      const updatedParticipantes = [
-        ...gasto.participantes,
-        { id: participanteId, nombre, cantidad, haPagado: false },
-      ];
-      batch.update(gastoDoc, { participantes: updatedParticipantes });
-      await batch.commit();
-    }
+    this.updateParticipantes(gastoId, (list) => [
+      ...list,
+      { id: this.newId(), nombre, cantidad, haPagado: false },
+    ]);
   }
 
   public async removeParticipante(
     gastoId: string,
     participanteId: string,
   ): Promise<void> {
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
-
-    if (gasto) {
-      const updatedParticipantes = gasto.participantes.filter(
-        (participante) => participante.id !== participanteId,
-      );
-      const batch = writeBatch(this.firestore);
-      batch.update(gastoDoc, { participantes: updatedParticipantes });
-      await batch.commit();
-    }
-  }
-
-  public async updateGasto(
-    gastoId: string,
-    nombre: string,
-    total: number,
-    photos?: GastoPhoto[],
-  ): Promise<void> {
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-    const batch = writeBatch(this.firestore);
-    const payload: any = { nombre, total };
-    if (Array.isArray(photos)) {
-      payload.photos = photos.map((photo) => ({
-        id: photo.id,
-        url: photo.url,
-        storagePath: photo.storagePath,
-      }));
-      this.writePhotoCache(gastoId, photos);
-    }
-    batch.update(gastoDoc, payload);
-    await batch.commit();
-  }
-
-  public async addPhotosToGasto(
-    gastoId: string,
-    photoDataUrls: string[],
-  ): Promise<void> {
-    if (!Array.isArray(photoDataUrls) || photoDataUrls.length === 0) return;
-
-    const user = this.auth.currentUser;
-    if (!user) throw new Error('No user logged in');
-
-    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
-    if (!gasto) return;
-
-    const uploadedPhotos = await this.uploadPhotos(
-      user.uid,
-      gastoId,
-      photoDataUrls,
+    this.updateParticipantes(gastoId, (list) =>
+      list.filter((p) => p.id !== participanteId),
     );
-    const mergedPhotos = [...(gasto.photos || []), ...uploadedPhotos];
-
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-    const batch = writeBatch(this.firestore);
-    batch.update(gastoDoc, {
-      photos: mergedPhotos.map((photo) => ({
-        id: photo.id,
-        url: photo.url,
-        storagePath: photo.storagePath,
-      })),
-    });
-    await batch.commit();
-    this.writePhotoCache(gastoId, mergedPhotos);
-  }
-
-  public async removePhotoFromGasto(
-    gastoId: string,
-    photoId: string,
-  ): Promise<void> {
-    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
-    if (!gasto) return;
-
-    const photoToRemove = (gasto.photos || []).find(
-      (photo) => photo.id === photoId,
-    );
-    const remainingPhotos = (gasto.photos || []).filter(
-      (photo) => photo.id !== photoId,
-    );
-
-    if (photoToRemove?.storagePath) {
-      try {
-        await deleteObject(ref(this.storage, photoToRemove.storagePath));
-      } catch (_) {
-        // Si el archivo ya no existe en storage no hace nada para ue no casque
-      }
-    }
-
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-    const batch = writeBatch(this.firestore);
-    batch.update(gastoDoc, {
-      photos: remainingPhotos.map((photo) => ({
-        id: photo.id,
-        url: photo.url,
-        storagePath: photo.storagePath,
-      })),
-    });
-    await batch.commit();
-    this.writePhotoCache(gastoId, remainingPhotos);
-  }
-
-  public async updateParticipante(
-    gastoId: string,
-    participanteId: string,
-    nombre: string,
-    cantidad: number,
-  ): Promise<void> {
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
-
-    if (gasto) {
-      const updatedParticipantes = gasto.participantes.map((participante) =>
-        participante.id === participanteId
-          ? {
-              id: participanteId,
-              nombre,
-              cantidad,
-              haPagado: Boolean(participante.haPagado),
-            }
-          : participante,
-      );
-      const batch = writeBatch(this.firestore);
-      batch.update(gastoDoc, { participantes: updatedParticipantes });
-      await batch.commit();
-    }
   }
 
   public async updateParticipantePago(
@@ -313,98 +196,175 @@ export class GastosService {
     participanteId: string,
     haPagado: boolean,
   ): Promise<void> {
-    const gastoDoc = doc(this.firestore, 'gastos', gastoId);
-    const gasto = this.gastosSubject.value.find((e) => e.id === gastoId);
-
-    if (gasto) {
-      const updatedParticipantes = gasto.participantes.map((participante) =>
-        participante.id === participanteId
-          ? {
-              ...participante,
-              haPagado,
-            }
-          : participante,
-      );
-      const batch = writeBatch(this.firestore);
-      batch.update(gastoDoc, { participantes: updatedParticipantes });
-      await batch.commit();
-    }
+    this.updateParticipantes(gastoId, (list) =>
+      list.map((p) => (p.id === participanteId ? { ...p, haPagado } : p)),
+    );
   }
 
-  public ngOnDestroy(): void {
-    if (this.unsubscribe) this.unsubscribe();
+  public newId(): string {
+    return this.photos.createPhotoId();
   }
 
-  private async uploadPhotos(
-    userId: string,
-    gastoId: string,
-    photoDataUrls: string[],
-  ): Promise<GastoPhoto[]> {
-    const uploaded: GastoPhoto[] = [];
+  // ---------------------------------------------------------------------
 
-    for (const rawDataUrl of photoDataUrls) {
-      const dataUrl = this.sanitizeDataUrl(rawDataUrl);
-      if (!dataUrl) continue;
+  private listen(uid: string | null): void {
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    this.uid = uid;
+    this.gastosSubject.next([]);
+    if (!uid) return;
 
-      const photoId = this.createPhotoId();
-      const storagePath = `gastos/${userId}/${gastoId}/${photoId}.jpg`;
-      const storageRef = ref(this.storage, storagePath);
+    const q = query(
+      collection(this.firestore, 'gastos'),
+      where('userId', '==', uid),
+    );
 
-      try {
-        await uploadString(storageRef, dataUrl, 'data_url');
-        const url = await getDownloadURL(storageRef);
-
-        uploaded.push({
-          id: photoId,
-          url,
-          storagePath,
-          localDataUrl: dataUrl,
-        });
-      } catch (err) {
-        console.error('uploadPhotos failed for', storagePath, err);
-        throw new Error(
-          `Error subiendo foto a ${storagePath}: ${String((err as any)?.message || err)}`,
+    this.unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const expandedById = new Map(
+          this.gastosSubject.value.map((g) => [g.id, Boolean(g.expanded)]),
         );
-      }
+        const gastos = snapshot.docs
+          .map((d) => this.toGasto(d.id, d.data(), expandedById.get(d.id)))
+          .sort(
+            (a, b) =>
+              (b.createdAt?.toMillis?.() ?? 0) -
+              (a.createdAt?.toMillis?.() ?? 0),
+          );
+        this.zone.run(() => this.gastosSubject.next(gastos));
+        void this.syncPendingPhotos();
+      },
+      (err) => console.warn('Error escuchando gastos', err),
+    );
+  }
+
+  private toGasto(id: string, data: any, expanded = false): Gasto {
+    const photos = Array.isArray(data.photos) ? data.photos : [];
+    return {
+      id,
+      userId: data.userId,
+      nombre: data.nombre || data.title || '',
+      total: Number(data.total) || 0,
+      participantes: (data.participantes || []).map((p: any) => ({
+        id: String(p.id),
+        nombre: p.nombre,
+        cantidad: Number(p.cantidad) || 0,
+        haPagado: Boolean(p.haPagado),
+      })),
+      photos: photos
+        .filter((p: any) => p && p.id)
+        .map((p: any) => this.cleanPhoto(p)),
+      createdAt: data.createdAt,
+      expanded,
+    };
+  }
+
+  private cleanPhoto(photo: any): GastoPhoto {
+    const clean: GastoPhoto = { id: String(photo.id) };
+    if (typeof photo.url === 'string') clean.url = photo.url;
+    if (typeof photo.storagePath === 'string')
+      clean.storagePath = photo.storagePath;
+    if (photo.pending && !clean.url) clean.pending = true;
+    return clean;
+  }
+
+  private updateParticipantes(
+    gastoId: string,
+    change: (list: Participante[]) => Participante[],
+  ): void {
+    const gasto = this.getGasto(gastoId);
+    if (!gasto) return;
+    this.write(
+      updateDoc(doc(this.firestore, 'gastos', gastoId), {
+        participantes: change(gasto.participantes),
+      }),
+    );
+  }
+
+  /** Guarda las fotos en el móvil y devuelve las entradas pendientes de subir. */
+  private async storeNewPhotos(
+    gastoId: string,
+    dataUrls: string[],
+  ): Promise<GastoPhoto[]> {
+    const uid = this.requireUid();
+    const result: GastoPhoto[] = [];
+    for (const dataUrl of dataUrls) {
+      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/'))
+        continue;
+      const id = await this.photos.saveLocal(dataUrl);
+      result.push({
+        id,
+        storagePath: `gastos/${uid}/${gastoId}/${id}.jpg`,
+        pending: true,
+      });
     }
-
-    return uploaded;
+    return result;
   }
 
-  private sanitizeDataUrl(value: string): string | null {
-    if (typeof value !== 'string') return null;
-    const trimmed = value.trim();
-    if (!trimmed.startsWith('data:image/')) return null;
-    return trimmed;
-  }
-
-  private createPhotoId(): string {
-    return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  }
-
-  private readPhotoCache(gastoId: string): Record<string, string> {
+  /** Sube a Storage las fotos que se hicieron sin conexión. */
+  private async syncPendingPhotos(): Promise<void> {
+    if (this.syncing || !this.uid || !navigator.onLine) return;
+    this.syncing = true;
     try {
-      const raw = localStorage.getItem(`${this.photoCachePrefix}${gastoId}`);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      return typeof parsed === 'object' && parsed ? parsed : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  private writePhotoCache(gastoId: string, photos: GastoPhoto[]): void {
-    try {
-      const cache: Record<string, string> = {};
-      for (const photo of photos) {
-        if (photo.id && photo.localDataUrl) {
-          cache[photo.id] = photo.localDataUrl;
+      await this.photos.whenReady();
+      for (const gasto of this.gastosSubject.value) {
+        for (const photo of gasto.photos) {
+          if (!photo.pending || !photo.storagePath) continue;
+          if (!this.photos.hasLocal(photo.id)) continue;
+          if (this.failedUploads.has(photo.id)) continue;
+          await this.uploadPhoto(gasto.id, photo);
         }
       }
-      localStorage.setItem(
-        `${this.photoCachePrefix}${gastoId}`,
-        JSON.stringify(cache),
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  private async uploadPhoto(gastoId: string, photo: GastoPhoto) {
+    try {
+      const base64 = await this.photos.readBase64(photo.id);
+      if (!base64 || !photo.storagePath) return;
+      const storageRef = ref(this.storage, photo.storagePath);
+      await uploadString(storageRef, base64, 'base64', {
+        contentType: 'image/jpeg',
+      });
+      const url = await getDownloadURL(storageRef);
+
+      const gasto = this.getGasto(gastoId);
+      if (!gasto) return;
+      this.write(
+        updateDoc(doc(this.firestore, 'gastos', gastoId), {
+          photos: gasto.photos.map((p) =>
+            p.id === photo.id
+              ? { id: p.id, url, storagePath: photo.storagePath }
+              : this.cleanPhoto(p),
+          ),
+        }),
       );
-    } catch (_) {}
+    } catch (err) {
+      // Se reintentará al recuperar la conexión.
+      this.failedUploads.add(photo.id);
+      console.warn('No se pudo subir la foto, se reintentará', err);
+    }
+  }
+
+  private async deletePhotoFiles(photo: GastoPhoto): Promise<void> {
+    await this.photos.deleteLocal(photo.id);
+    if (!photo.storagePath || photo.pending) return;
+    try {
+      await deleteObject(ref(this.storage, photo.storagePath));
+    } catch {
+      // Ya no existe o no hay conexión.
+    }
+  }
+
+  private write(operation: Promise<unknown>): void {
+    operation.catch((err) => console.error('Error guardando en Firestore', err));
+  }
+
+  private requireUid(): string {
+    if (!this.uid) throw new Error('No hay sesión iniciada');
+    return this.uid;
   }
 }

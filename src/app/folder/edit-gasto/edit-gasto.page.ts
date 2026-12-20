@@ -1,21 +1,23 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   AlertController,
-  ToastController,
   ModalController,
+  ToastController,
 } from '@ionic/angular';
-import {
-  GastosService,
-  Gasto,
-  Participante,
-  GastoPhoto,
-} from '../../core/gastos/gastos.service';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
-import { ParticipanteFormModalComponent } from '../modals/participante-form-modal.component';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { filter, map, take, takeUntil } from 'rxjs/operators';
+
+import {
+  Gasto,
+  GastoPhoto,
+  GastosService,
+  Participante,
+} from '../../core/gastos/gastos.service';
+import { PhotoService } from '../../core/photos/photo.service';
+import { formatMoney } from '../../core/share/recordatorio.service';
 import { PhotoViewerModalComponent } from '../../shared/photo-viewer-modal.component';
+import { ParticipanteFormModalComponent } from '../modals/participante-form-modal.component';
 
 @Component({
   selector: 'app-edit-gasto',
@@ -31,7 +33,7 @@ export class EditGastoPage implements OnInit, OnDestroy {
   public participantes: Participante[] = [];
   public photos: GastoPhoto[] = [];
   public newPhotoDataUrls: string[] = [];
-  private removedPhotoIds: string[] = [];
+  public saving = false;
 
   private destroy$ = new Subject<void>();
   private activatedRoute = inject(ActivatedRoute);
@@ -40,23 +42,28 @@ export class EditGastoPage implements OnInit, OnDestroy {
   private modalController = inject(ModalController);
   private toastController = inject(ToastController);
   private gastosService = inject(GastosService);
+  private photoService = inject(PhotoService);
 
   ngOnInit() {
     this.gastoId = this.activatedRoute.snapshot.paramMap.get(
       'gastoId',
     ) as string;
 
+    // Se carga el gasto UNA vez: los cambios que llegan después de Firestore
+    // no deben pisar lo que el usuario está editando.
     this.gastosService.gastos$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((gastos) => {
-        const found = gastos.find((e) => e.id === this.gastoId);
-        if (found) {
-          this.gasto = found;
-          this.nombre = found.nombre;
-          this.total = found.total;
-          this.participantes = JSON.parse(JSON.stringify(found.participantes));
-          this.photos = JSON.parse(JSON.stringify(found.photos || []));
-        }
+      .pipe(
+        map((gastos) => gastos.find((g) => g.id === this.gastoId)),
+        filter((found): found is Gasto => Boolean(found)),
+        take(1),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((found) => {
+        this.gasto = found;
+        this.nombre = found.nombre;
+        this.total = found.total;
+        this.participantes = found.participantes.map((p) => ({ ...p }));
+        this.photos = found.photos.map((p) => ({ ...p }));
       });
   }
 
@@ -66,94 +73,41 @@ export class EditGastoPage implements OnInit, OnDestroy {
   }
 
   public async saveGasto(): Promise<void> {
+    if (this.saving) return;
     const nombreTrimmed = String(this.nombre ?? '').trim();
-    const totalNum = Number(this.total);
+    const totalNum = Math.round(Number(this.total) * 100) / 100;
 
     if (!nombreTrimmed || !Number.isFinite(totalNum) || totalNum <= 0) {
-      const alert = await this.alertController.create({
-        header: 'Error',
-        message: 'Nombre y total son requeridos y deben ser válidos.',
-        buttons: [{ text: 'OK' }],
-      });
-      await alert.present();
+      await this.showError('Nombre y total son requeridos y deben ser válidos.');
       return;
     }
 
+    this.saving = true;
     try {
-      await this.gastosService.updateGasto(
-        this.gastoId,
-        nombreTrimmed,
-        totalNum,
-      );
-
-      for (const photoId of this.removedPhotoIds) {
-        await this.gastosService.removePhotoFromGasto(this.gastoId, photoId);
-      }
-
-      if (this.newPhotoDataUrls.length > 0) {
-        await this.gastosService.addPhotosToGasto(
-          this.gastoId,
-          this.newPhotoDataUrls,
-        );
-        const toast = await this.toastController.create({
-          message: 'Fotos subidas correctamente',
-          duration: 1800,
-          color: 'success',
-        });
-        await toast.present();
-      }
-
-      if (this.gasto) {
-        const original = this.gasto.participantes || [];
-        // comprobar lo qeu se cambia y actualizar y añadir gente
-        for (const participante of this.participantes) {
-          const originalParticipante = original.find(
-            (d) => d.id === participante.id,
-          );
-          if (!originalParticipante) {
-            await this.gastosService.createParticipante(
-              this.gastoId,
-              participante.nombre,
-              participante.cantidad,
-            );
-          } else if (
-            originalParticipante.nombre !== participante.nombre ||
-            originalParticipante.cantidad !== participante.cantidad
-          ) {
-            await this.gastosService.updateParticipante(
-              this.gastoId,
-              participante.id,
-              participante.nombre,
-              participante.cantidad,
-            );
-          }
-        }
-
-        const currentIds = new Set(this.participantes.map((d) => d.id));
-        for (const orig of original) {
-          if (!currentIds.has(orig.id)) {
-            await this.gastosService.removeParticipante(this.gastoId, orig.id);
-          }
-        }
-      }
+      await this.gastosService.saveGasto(this.gastoId, {
+        nombre: nombreTrimmed,
+        total: totalNum,
+        participantes: this.participantes,
+        photos: this.photos,
+        newPhotoDataUrls: this.newPhotoDataUrls,
+      });
 
       const toast = await this.toastController.create({
-        message: 'Gasto actualizado exitosamente',
+        message: navigator.onLine
+          ? 'Gasto actualizado'
+          : 'Gasto guardado. Se sincronizará al tener conexión',
         duration: 2000,
         color: 'success',
       });
       await toast.present();
-
       this.router.navigate(['/folder', 'gastos']);
     } catch (error) {
-      const alert = await this.alertController.create({
-        header: 'Error',
-        message:
-          'No se pudo actualizar el gasto: ' +
+      await this.showError(
+        'No se pudo actualizar el gasto: ' +
           String((error as any)?.message || error),
-        buttons: [{ text: 'OK' }],
-      });
-      await alert.present();
+      );
+    } finally {
+      this.saving = false;
     }
   }
 
@@ -162,19 +116,20 @@ export class EditGastoPage implements OnInit, OnDestroy {
       component: ParticipanteFormModalComponent,
       componentProps: {},
     });
-
     await modal.present();
 
     const { data } = await modal.onDidDismiss();
     if (!data) return;
 
-    const participanteId = Math.random().toString(36).substr(2, 9);
-    this.participantes.push({
-      id: participanteId,
-      nombre: data.nombre,
-      cantidad: data.cantidad,
-      haPagado: false,
-    });
+    this.participantes = [
+      ...this.participantes,
+      {
+        id: this.gastosService.newId(),
+        nombre: data.nombre,
+        cantidad: data.cantidad,
+        haPagado: false,
+      },
+    ];
   }
 
   public async editParticipante(
@@ -189,32 +144,35 @@ export class EditGastoPage implements OnInit, OnDestroy {
         isEdit: true,
       },
     });
-
     await modal.present();
 
     const { data } = await modal.onDidDismiss();
     if (!data) return;
 
-    this.participantes[index].nombre = data.nombre;
-    this.participantes[index].cantidad = data.cantidad;
+    this.participantes[index] = {
+      ...this.participantes[index],
+      nombre: data.nombre,
+      cantidad: data.cantidad,
+    };
   }
 
   public async removeParticipante(index: number): Promise<void> {
     const alert = await this.alertController.create({
       header: 'Eliminar persona',
-      message: 'Esta acción no se puede deshacer.',
+      message: 'Se quitará al guardar los cambios.',
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {
           text: 'Eliminar',
           role: 'destructive',
           handler: () => {
-            this.participantes.splice(index, 1);
+            this.participantes = this.participantes.filter(
+              (_, i) => i !== index,
+            );
           },
         },
       ],
     });
-
     await alert.present();
   }
 
@@ -223,14 +181,13 @@ export class EditGastoPage implements OnInit, OnDestroy {
   }
 
   public photoSrc(photo: GastoPhoto): string | null {
-    return photo.url || photo.localDataUrl || null;
+    return this.gastosService.photoSrc(photo);
   }
 
-  public async openPhotoViewer(photos: any[], startIndex = 0) {
+  public async openPhotoViewer(photos: (GastoPhoto | string)[], startIndex = 0) {
     const srcs = (photos || [])
-      .map((p) => (typeof p === 'string' ? p : p?.url || p?.localDataUrl))
+      .map((p) => (typeof p === 'string' ? p : this.photoSrc(p)))
       .filter(Boolean) as string[];
-    if (this.newPhotoDataUrls.length > 0) srcs.push(...this.newPhotoDataUrls);
     if (srcs.length === 0) return;
     const modal = await this.modalController.create({
       component: PhotoViewerModalComponent,
@@ -240,57 +197,16 @@ export class EditGastoPage implements OnInit, OnDestroy {
     await modal.present();
   }
 
-  public async addPhotoFromCamera(): Promise<void> {
-    try {
-      const photo = await Camera.getPhoto({
-        quality: 75,
-        allowEditing: false,
-        source: CameraSource.Camera,
-        resultType: CameraResultType.DataUrl,
-      });
-
-      if (!photo.dataUrl) return;
-      const compressed = await this.compressDataUrl(photo.dataUrl);
-      this.newPhotoDataUrls = [...this.newPhotoDataUrls, compressed];
-    } catch (_) {
-      const toast = await this.toastController.create({
-        message: 'No se pudo abrir la camara',
-        duration: 1800,
-        color: 'warning',
-      });
-      await toast.present();
-    }
+  public addPhotoFromCamera(): Promise<void> {
+    return this.addPhoto('camera');
   }
 
-  public async addPhotoFromGallery(): Promise<void> {
-    try {
-      const photo = await Camera.getPhoto({
-        quality: 75,
-        allowEditing: false,
-        source: CameraSource.Photos,
-        resultType: CameraResultType.DataUrl,
-      });
-
-      if (!photo.dataUrl) return;
-      const compressed = await this.compressDataUrl(photo.dataUrl);
-      this.newPhotoDataUrls = [...this.newPhotoDataUrls, compressed];
-    } catch (_) {
-      const toast = await this.toastController.create({
-        message: 'No se pudo abrir la galeria',
-        duration: 1800,
-        color: 'warning',
-      });
-      await toast.present();
-    }
+  public addPhotoFromGallery(): Promise<void> {
+    return this.addPhoto('gallery');
   }
 
   public removeExistingPhoto(index: number): void {
-    const target = this.photos[index];
-    if (!target) return;
-    this.photos.splice(index, 1);
-    if (target.id) {
-      this.removedPhotoIds = [...this.removedPhotoIds, target.id];
-    }
+    this.photos = this.photos.filter((_, i) => i !== index);
   }
 
   public removeNewPhoto(index: number): void {
@@ -298,36 +214,33 @@ export class EditGastoPage implements OnInit, OnDestroy {
   }
 
   public money(cantidad: number): string {
-    return new Intl.NumberFormat('es-ES', {
-      style: 'currency',
-      currency: 'EUR',
-    }).format(cantidad);
+    return formatMoney(cantidad);
   }
 
-  private async compressDataUrl(dataUrl: string): Promise<string> {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 1400;
-        const ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
-        const width = Math.round(img.width * ratio);
-        const height = Math.round(img.height * ratio);
+  private async addPhoto(source: 'camera' | 'gallery'): Promise<void> {
+    try {
+      const dataUrl = await this.photoService.pick(source);
+      if (dataUrl) this.newPhotoDataUrls = [...this.newPhotoDataUrls, dataUrl];
+    } catch (err: any) {
+      if (String(err?.message || '').toLowerCase().includes('cancel')) return;
+      const toast = await this.toastController.create({
+        message:
+          source === 'camera'
+            ? 'No se pudo abrir la cámara'
+            : 'No se pudo abrir la galería',
+        duration: 1800,
+        color: 'warning',
+      });
+      await toast.present();
+    }
+  }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(dataUrl);
-          return;
-        }
-
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
-      };
-      img.onerror = () => resolve(dataUrl);
-      img.src = dataUrl;
+  private async showError(message: string): Promise<void> {
+    const alert = await this.alertController.create({
+      header: 'Error',
+      message,
+      buttons: [{ text: 'OK' }],
     });
+    await alert.present();
   }
 }

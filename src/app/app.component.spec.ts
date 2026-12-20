@@ -45,7 +45,7 @@ describe('AppComponent', () => {
     const app = fixture.nativeElement;
     const menuItems = app.querySelectorAll('ion-item');
     expect(menuItems.length).toEqual(12);
-    expect(menuItems[0].getAttribute('href')).toEqual('/folder/inbox');
+    expect(menuItems[0].getAttribute('href')).toEqual('/folder/gastos');
     expect(menuItems[1].getAttribute('href')).toEqual('/folder/outbox');
   });
 });

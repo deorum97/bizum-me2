@@ -11,7 +11,13 @@
     </ion-button>
 
     <section class="gasto-list">
-      @for (gasto of gastos; track gasto.id) {
+      @if (gastos.length === 0) {
+      <div class="empty-state">
+        <ion-icon name="receipt-outline"></ion-icon>
+        <p>Todavía no tienes gastos</p>
+        <p class="subtitle">Pulsa «Agregar Gasto» para empezar</p>
+      </div>
+      } @for (gasto of gastos; track gasto.id) {
 
       <ion-card class="gasto-card">
         <ion-card-header>
@@ -93,6 +99,16 @@
                 (ionChange)="toggleParticipantePago(gasto, participante.id, $event.detail.checked)"
               ></ion-toggle>
             </ion-item>
+            @if (!participante.haPagado) {
+            <button
+              class="icon-btn"
+              type="button"
+              (click)="recordarParticipante(gasto, participante)"
+              aria-label="Recordar pago"
+            >
+              <ion-icon name="share-social-outline"></ion-icon>
+            </button>
+            }
             <button
               class="icon-btn"
               type="button"
