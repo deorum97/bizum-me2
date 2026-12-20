@@ -36,9 +36,19 @@ foreach ($secreto in @('android/keystore.properties', 'android/bizumme-release.j
 }
 Write-Host 'OK: keystore.properties y la clave .jks están ignorados.'
 
-Write-Host ""; Write-Host '==== 3/4 Commit y push ====' -ForegroundColor Cyan
+Write-Host ""; Write-Host '==== 3/4 Sincronizar, commit y push ====' -ForegroundColor Cyan
+# Trae lo que haya en GitHub. Si tu rama local no tiene commits propios sin subir,
+# se mueve a origin/master SIN tocar tus archivos (reset --mixed).
+if ((Run 'git fetch origin') -ne 0) { Fallo 'git fetch' }
+$propios = (cmd /c "git rev-list --count origin/master..HEAD").Trim()
+if ($propios -eq '0') {
+  Run 'git reset -q origin/master' | Out-Null
+  Write-Host 'Copia local sincronizada con GitHub (tus archivos no se han tocado).'
+} else {
+  if ((Run 'git pull --rebase origin master') -ne 0) { Fallo 'git pull --rebase: resuelve los conflictos y vuelve a lanzar el script.' }
+}
 $archivos = @(
-  'README.md', 'INSTALAR_APK.md', '.gitignore',
+  'README.md', 'INSTALAR_APK.md', 'RELEASE_NOTES.md', '.gitignore', '.gitattributes',
   'generar-apk.bat', 'generar-apk.ps1', 'publicar-release.bat', 'publicar-release.ps1',
   'package.json', 'package-lock.json', 'capacitor.config.ts',
   'android/.gitignore', 'android/app/build.gradle', 'android/app/google-services.json',
@@ -46,40 +56,27 @@ $archivos = @(
   'src'
 )
 $lista = ($archivos | ForEach-Object { "`"$_`"" }) -join ' '
-if ((Run "git add -- $lista") -ne 0) { Fallo 'git add' }
-Run 'git rm --cached --ignore-unmatch -q build_output.txt' | Out-Null
+if ((Run "git -c core.autocrlf=true add -- $lista") -ne 0) { Fallo 'git add' }
 cmd /c "git diff --cached --quiet"
 if ($LASTEXITCODE -ne 0) {
-  if ((Run "git commit -m ""BizumMe $version`: app movil (offline, sesion guardada, fotos en cola, recordatorios) y README""") -ne 0) { Fallo 'git commit' }
+  if ((Run "git commit -m ""BizumMe $version""") -ne 0) { Fallo 'git commit' }
 } else {
   Write-Host 'No hay cambios nuevos que subir.'
 }
 if ((Run 'git push origin HEAD') -ne 0) { Fallo 'git push (¿hay cambios en GitHub que no tienes? prueba "git pull" primero)' }
 
 Write-Host ""; Write-Host "==== 4/4 Crear release $tag ====" -ForegroundColor Cyan
-$notas = Join-Path $env:TEMP 'bizumme-notas.md'
-@"
-## BizumMe $version
-
-**[Descargar BizumMe.apk](https://github.com/deorum97/bizum-me2/releases/download/$tag/BizumMe.apk)** (Android 7.0 o superior)
-
-### Novedades
-- Funciona sin internet: ver, crear y editar gastos sin conexión; se sincroniza solo al volver la red.
-- No pide iniciar sesión cada vez: abre directamente en tus gastos.
-- Fotos hechas sin conexión: se guardan en el móvil y se suben solas después.
-- Botón «Recordar pago» para enviar por WhatsApp lo que te deben.
-- Botón atrás de Android: vuelve a la pantalla anterior y minimiza en la principal.
-- Editar un gasto ya no pierde cambios.
-
-### Instalar
-Descarga el APK en el móvil, ábrelo y permite «Instalar apps desconocidas» si te lo pide.
-Para volver a una versión anterior, consulta el README.
-"@ | Set-Content -Path $notas -Encoding UTF8
+# Notas de la release: RELEASE_NOTES.md (edítalo antes de cada versión).
+$notas = Join-Path $root 'RELEASE_NOTES.md'
+if (-not (Test-Path $notas)) {
+  $notas = Join-Path $env:TEMP 'bizumme-notas.md'
+  "## BizumMe $version`n`n**[Descargar BizumMe.apk](https://github.com/deorum97/bizum-me2/releases/download/$tag/BizumMe.apk)**" |
+    Set-Content -Path $notas -Encoding UTF8
+}
 
 if ((Run "gh release create $tag ""$apk#BizumMe.apk"" --title ""BizumMe $version"" --notes-file ""$notas"" --target master") -ne 0) {
   Fallo 'gh release create'
 }
-Remove-Item $notas -ErrorAction SilentlyContinue
 Write-Host ""
 Write-Host "RESULTADO: OK - release $tag publicada: https://github.com/deorum97/bizum-me2/releases/tag/$tag" -ForegroundColor Green
 Stop-Transcript | Out-Null

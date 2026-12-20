@@ -69,7 +69,7 @@ Hecha con **Ionic 8 + Angular 20 + Capacitor 8** y **Firebase**
 ### Requisitos
 
 - Node.js y npm
-- Android Studio (se usa su JDK incluido para compilar)
+- Android Studio (Gradle descarga solo el JDK 21 que necesita)
 - GitHub CLI (`gh`) con sesión iniciada, para publicar releases
 
 ### Desarrollo
@@ -95,9 +95,10 @@ Más detalles en [INSTALAR_APK.md](INSTALAR_APK.md).
 ### Publicar una nueva versión
 
 1. Sube `versionCode` (+1) y `versionName` en `android/app/build.gradle`.
-2. Ejecuta `generar-apk.bat`.
-3. Ejecuta `publicar-release.bat`: hace commit y push de los cambios y crea la
-   release `v<versionName>` en GitHub con `BizumMe.apk` adjunto.
+2. Escribe las novedades en `RELEASE_NOTES.md`.
+3. Ejecuta `generar-apk.bat`.
+4. Ejecuta `publicar-release.bat`: sincroniza con GitHub, hace commit y push de
+   los cambios y crea la release `v<versionName>` con `BizumMe.apk` adjunto.
 
 El botón **Descargar APK** de este README apunta siempre a la última release,
 y las anteriores siguen disponibles en la página de releases.
