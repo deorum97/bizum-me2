@@ -15,30 +15,37 @@ function Fallo($texto) {
 }
 
 try {
-  # Java para Gradle: JDK 17 o 21 (el de Android Studio, o un Temurin 17/21).
-  # Un JDK más nuevo (p. ej. 25) no es compatible con la versión de Gradle.
+  # Java para Gradle: tiene que ser 21-24. Capacitor 8 compila con Java 21 y
+  # Gradle 8.14 no funciona con Java 25. Se busca en Android Studio, en los
+  # JDK que descarga Gradle (~\.gradle\jdks) y en Temurin.
   $candidatos = @(
     "$env:ProgramFiles\Android\Android Studio1\jbr",
     "$env:ProgramFiles\Android\Android Studio\jbr",
     "$env:LOCALAPPDATA\Programs\Android Studio\jbr"
   )
-  foreach ($base in @("$env:ProgramFiles\Eclipse Adoptium", "$env:LOCALAPPDATA\Programs\Eclipse Adoptium")) {
+  $gradleJdks = Join-Path $env:USERPROFILE '.gradle\jdks'
+  if (Test-Path $gradleJdks) {
+    foreach ($d in Get-ChildItem $gradleJdks -Directory) {
+      $candidatos += $d.FullName
+      $candidatos += Get-ChildItem $d.FullName -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+    }
+  }
+  foreach ($base in @("$env:ProgramFiles\Eclipse Adoptium", "$env:LOCALAPPDATA\Programs\Eclipse Adoptium", "$env:ProgramFiles\Java")) {
     if (Test-Path $base) {
-      $candidatos += Get-ChildItem $base -Directory |
-        Where-Object { $_.Name -match '^jdk-(17|21)' } | ForEach-Object { $_.FullName }
+      $candidatos += Get-ChildItem $base -Directory | ForEach-Object { $_.FullName }
     }
   }
   $env:JAVA_HOME = $null
   foreach ($c in $candidatos) {
     if (-not (Test-Path "$c\bin\java.exe") -or -not (Test-Path "$c\lib\jvm.cfg")) { continue }
     $v = cmd /c "`"$c\bin\java.exe`" -version 2>&1" | Out-String
-    if ($LASTEXITCODE -eq 0 -and $v -match 'version "(17|21)\.') {
+    if ($LASTEXITCODE -eq 0 -and $v -match 'version "(21|22|23|24)[\."]') {
       $env:JAVA_HOME = $c; break
     }
     Write-Host "Descarto $c ($(($v -split "`n")[0].Trim()))"
   }
   if (-not $env:JAVA_HOME) {
-    Fallo 'No encuentro un Java 17 o 21 que funcione. Revisa en Android Studio: Settings > Build Tools > Gradle > Gradle JDK.'
+    Fallo 'No encuentro un Java 21 que funcione. Revisa en Android Studio: Settings > Build Tools > Gradle > Gradle JDK.'
   }
   if (-not $env:JAVA_HOME) { Fallo 'No encuentro Java (JAVA_HOME ni el jbr de Android Studio).' }
   $env:Path = "$env:JAVA_HOME\bin;$env:Path"
