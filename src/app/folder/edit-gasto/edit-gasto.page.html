@@ -1,146 +1,93 @@
-<ion-header>
+<ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/folder/gastos"></ion-back-button>
+      <ion-back-button defaultHref="/folder/gastos" text=""></ion-back-button>
     </ion-buttons>
-    <ion-title>Editar Gasto</ion-title>
+    <ion-title>Editar gasto</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <div class="page-wrapper">
-    <div class="form-group">
-      <label>Nombre del gasto</label>
-      <ion-input
-        [(ngModel)]="nombre"
-        placeholder="Nombre del gasto"
-        type="text"
-      ></ion-input>
-    </div>
+<ion-content>
+  <div class="bm-page edit">
+    <section class="bm-card bloque">
+      <div class="bm-field">
+        <label for="nombre">Concepto</label>
+        <input id="nombre" [(ngModel)]="nombre" placeholder="Nombre del gasto" autocomplete="off" />
+      </div>
+      <div class="bm-field">
+        <label for="total">Importe total</label>
+        <input id="total" [(ngModel)]="total" inputmode="decimal" placeholder="0,00 €" autocomplete="off" />
+      </div>
+    </section>
 
-    <div class="form-group">
-      <label>Total</label>
-      <ion-input
-        [(ngModel)]="total"
-        placeholder="Total"
-        type="number"
-      ></ion-input>
-    </div>
-
-    <div class="section">
-      <h2>Fotos del gasto</h2>
-
-      <div class="photo-actions">
-        <button class="photo-btn" type="button" (click)="addPhotoFromCamera()">
-          <ion-icon name="camera-outline"></ion-icon>
-          Camara
+    <div class="bm-section-label">Personas que deben</div>
+    <section class="bm-card">
+      @if (participantes.length === 0) {
+      <p class="vacio">Todavía no hay personas en este gasto.</p>
+      }
+      @for (p of participantes; track p.id; let i = $index) {
+      <div class="persona">
+        <span class="bm-avatar sm" [ngClass]="avatarClass(p.nombre)">{{ initial(p.nombre) }}</span>
+        <button type="button" class="persona-texto" (click)="editParticipante(p, i)" [attr.aria-label]="'Editar a ' + p.nombre">
+          <span class="nombre">{{ p.nombre }}</span>
+          <span class="cantidad">{{ money(p.cantidad) }}</span>
         </button>
-        <button class="photo-btn" type="button" (click)="addPhotoFromGallery()">
-          <ion-icon name="images-outline"></ion-icon>
-          Galeria
+        <button type="button" class="pill" [class.ok]="p.haPagado" [attr.aria-pressed]="p.haPagado" (click)="togglePagado(i)">
+          @if (p.haPagado) { <ion-icon name="checkmark"></ion-icon> Pagado } @else { Pendiente }
         </button>
-        <!-- Archivos button removed: only Camara and Galeria remain -->
+        <button type="button" class="quitar" (click)="removeParticipante(i)" [attr.aria-label]="'Quitar a ' + p.nombre">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </div>
+      }
+      <div class="pie">
+        <button type="button" class="bm-btn bm-btn-outline bm-btn-block" (click)="addParticipante()">
+          <ion-icon name="add"></ion-icon> Añadir persona
+        </button>
+      </div>
+    </section>
+
+    <div class="bm-section-label">Fotos</div>
+    <section class="bm-card bloque">
+      <div class="fotos-botones">
+        <button type="button" class="bm-btn bm-btn-outline" (click)="addPhotoFromCamera()">
+          <ion-icon name="camera-outline"></ion-icon> Cámara
+        </button>
+        <button type="button" class="bm-btn bm-btn-outline" (click)="addPhotoFromGallery()">
+          <ion-icon name="images-outline"></ion-icon> Galería
+        </button>
       </div>
 
       @if (photos.length === 0 && newPhotoDataUrls.length === 0) {
-      <p class="empty">Este gasto todavia no tiene fotos.</p>
-      } @if (photos.length > 0) {
-      <div class="photos-grid">
-        @for (photo of photos; track photo.id; let i = $index) { @if
-        (photoSrc(photo); as src) {
-        <div class="photo-item">
-          <img
-            [src]="src"
-            alt="Foto del gasto"
-            (click)="openPhotoViewer(photos,i)"
-          />
-          <button
-            type="button"
-            class="remove-photo"
-            (click)="removeExistingPhoto(i)"
-          >
-            <ion-icon name="close-circle"></ion-icon>
+      <p class="vacio sin-padding">Este gasto todavía no tiene fotos.</p>
+      } @else {
+      <div class="thumbs">
+        @for (photo of photos; track photo.id; let i = $index) {
+        @if (photoSrc(photo); as src) {
+        <div class="thumb">
+          <img [src]="src" alt="Foto del gasto" (click)="openPhotoViewer(photos, i)" />
+          @if (photo.pending) { <span class="pendiente" title="Se subirá al tener conexión"><ion-icon name="cloud-upload-outline"></ion-icon></span> }
+          <button type="button" class="remove" aria-label="Quitar foto" (click)="removeExistingPhoto(i)">
+            <ion-icon name="close"></ion-icon>
           </button>
         </div>
-        } }
-      </div>
-      } @if (newPhotoDataUrls.length > 0) {
-      <div class="photos-grid pending-grid">
+        }
+        }
         @for (photo of newPhotoDataUrls; track $index; let i = $index) {
-        <div class="photo-item pending">
-          <img
-            [src]="photo"
-            alt="Nueva foto"
-            (click)="openPhotoViewer(newPhotoDataUrls,i)"
-          />
-          <button
-            type="button"
-            class="remove-photo"
-            (click)="removeNewPhoto(i)"
-          >
-            <ion-icon name="close-circle"></ion-icon>
+        <div class="thumb nueva">
+          <img [src]="photo" alt="Foto nueva" (click)="openPhotoViewer(newPhotoDataUrls, i)" />
+          <button type="button" class="remove" aria-label="Quitar foto" (click)="removeNewPhoto(i)">
+            <ion-icon name="close"></ion-icon>
           </button>
         </div>
         }
       </div>
       }
-    </div>
+    </section>
 
-    <div class="section">
-      <h2>Personas que deben</h2>
-
-      @if (participantes.length === 0) {
-      <p class="empty">Todavía no hay personas en este gasto.</p>
-      } @for (participante of participantes; track participante.id; let i =
-      $index) {
-      <div class="participante-item">
-        <div class="participante-info">
-          <p class="participante-name">{{ participante.nombre }}</p>
-          <p class="participante-amount">{{ money(participante.cantidad) }}</p>
-        </div>
-        <div class="participante-actions">
-          <button
-            class="icon-btn"
-            type="button"
-            (click)="editParticipante(participante, i)"
-            aria-label="Editar persona"
-          >
-            <ion-icon name="pencil-outline"></ion-icon>
-          </button>
-          <button
-            class="icon-btn danger"
-            type="button"
-            (click)="removeParticipante(i)"
-            aria-label="Eliminar persona"
-          >
-            <ion-icon name="trash-outline"></ion-icon>
-          </button>
-        </div>
-      </div>
-      }
-
-      <ion-button
-        class="add-person-btn"
-        expand="block"
-        (click)="addParticipante()"
-      >
-        <ion-icon slot="start" name="add-outline"></ion-icon>
-        Agregar Persona
-      </ion-button>
-    </div>
-
-    <div class="actions">
-      <ion-button class="cancel-btn" expand="block" (click)="cancelEdit()">
-        Cancelar
-      </ion-button>
-      <ion-button
-        class="save-btn"
-        expand="block"
-        [disabled]="saving"
-        (click)="saveGasto()"
-      >
-        Guardar Cambios
-      </ion-button>
+    <div class="acciones">
+      <button type="button" class="bm-btn bm-btn-outline" (click)="cancelEdit()">Cancelar</button>
+      <button type="button" class="bm-btn bm-btn-primary" [disabled]="saving" (click)="saveGasto()">Guardar cambios</button>
     </div>
   </div>
 </ion-content>

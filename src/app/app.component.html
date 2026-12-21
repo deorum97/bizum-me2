@@ -1,67 +1,27 @@
 <ion-app>
-  @if (user$ | async; as user) {
-    <ion-header class="app-header">
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-menu-button
-            autoHide="false"
-            class="menu-button"
-          ></ion-menu-button>
-        </ion-buttons>
-        <ion-title>BizumMe</ion-title>
-      </ion-toolbar>
-    </ion-header>
+  <ion-router-outlet
+    id="main-content"
+    [class.with-tabbar]="showTabbar"
+  ></ion-router-outlet>
 
-    <ion-split-pane contentId="main-content">
-      <ion-menu contentId="main-content" type="overlay" class="app-menu">
-        <ion-content>
-          <div class="menu-account">
-            <ion-note class="account-label">Cuenta</ion-note>
-            <div class="account-email">{{ userName$ | async }}</div>
-          </div>
-
-          <div class="menu-navigation">
-            <ion-button
-              expand="block"
-              fill="clear"
-              class="profile-btn"
-              routerLink="/profile"
-              (click)="closeMenu()"
-            >
-              <ion-icon slot="start" name="person-circle-outline"></ion-icon>
-              Editar perfil
-            </ion-button>
-
-            <ion-button
-              expand="block"
-              fill="clear"
-              routerLink="/folder/gastos"
-              (click)="closeMenu()"
-            >
-              <ion-icon slot="start" name="card-outline"></ion-icon>
-              Gastos
-            </ion-button>
-
-            <ion-button
-              expand="block"
-              fill="clear"
-              routerLink="/amigos"
-              (click)="closeMenu()"
-            >
-              <ion-icon slot="start" name="people-circle-outline"></ion-icon>
-              Amigos
-            </ion-button>
-
-            <ion-button expand="block" fill="clear" (click)="logout()">
-              <ion-icon slot="start" name="lock-closed-outline"></ion-icon>
-              Cerrar sesión
-            </ion-button>
-          </div>
-        </ion-content>
-      </ion-menu>
-      <ion-router-outlet id="main-content"></ion-router-outlet>
-    </ion-split-pane>
-  } @else {
-    <ion-router-outlet></ion-router-outlet>
+  @if (showTabbar) {
+  <nav class="tabbar" aria-label="Secciones">
+    @for (tab of tabs; track tab.url) {
+    <a
+      class="tab"
+      [class.is-active]="isActive(tab.url)"
+      [attr.aria-current]="isActive(tab.url) ? 'page' : null"
+      (click)="go(tab.url)"
+      (keydown.enter)="go(tab.url)"
+      tabindex="0"
+      role="link"
+    >
+      <span class="tab-icon">
+        <ion-icon [name]="isActive(tab.url) ? tab.iconActive : tab.icon"></ion-icon>
+      </span>
+      {{ tab.label }}
+    </a>
+    }
+  </nav>
   }
 </ion-app>

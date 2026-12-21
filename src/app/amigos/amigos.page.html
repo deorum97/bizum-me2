@@ -1,57 +1,72 @@
-<ion-content fullscreen class="main-page">
-  <div class="page-wrapper">
-    <ion-button class="add-amigo-btn" expand="block" (click)="addAmigo()">
-      <ion-icon slot="start" name="add-outline"></ion-icon>
-      Añadir amigo
-    </ion-button>
+<ion-content fullscreen>
+  <div class="bm-page">
+    <header class="bm-page-header">
+      <h1>Amigos</h1>
+      <button type="button" class="bm-btn bm-btn-soft add" (click)="addAmigo()">
+        <ion-icon name="add"></ion-icon> Añadir
+      </button>
+    </header>
 
-    <section class="amigo-list">
-      @if (amigos.length === 0) {
-      <div class="empty-state">
-        <ion-icon name="people-outline"></ion-icon>
-        <p>No tienes amigos todavía</p>
-        <p class="subtitle">Añade un amigo para empezar</p>
+    @if (totalAmigos > 0) {
+    <label class="search">
+      <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+      <input
+        type="search"
+        placeholder="Buscar amigo"
+        aria-label="Buscar amigo"
+        [(ngModel)]="busqueda"
+        (ngModelChange)="onSearch()"
+      />
+    </label>
+    }
+
+    @if (totalAmigos === 0) {
+    <div class="bm-empty">
+      <ion-icon name="people-outline"></ion-icon>
+      <p>Todavía no tienes amigos</p>
+      <p class="subtitle">Añade a quien suele compartir gastos contigo</p>
+    </div>
+    }
+
+    @if (deudores.length > 0) {
+    <div class="bm-section-label">Te deben · {{ deudores.length }}</div>
+    <div class="bm-card lista">
+      @for (v of deudores; track v.amigo.id) {
+      <div class="fila">
+        <span class="bm-avatar" [ngClass]="avatarClass(v.amigo.nombre)">{{ initial(v.amigo.nombre) }}</span>
+        <button type="button" class="fila-texto" (click)="openActions(v)" [attr.aria-label]="'Opciones de ' + v.amigo.nombre">
+          <span class="nombre">{{ v.amigo.nombre }}</span>
+          <span class="detalle">{{ v.detalle }}</span>
+        </button>
+        <div class="fila-derecha">
+          <span class="debe">{{ money(v.summary.balance) }}</span>
+          <button type="button" class="recordar" (click)="recordar(v)" [attr.aria-label]="'Recordar pago a ' + v.amigo.nombre">
+            Recordar
+          </button>
+        </div>
       </div>
-      } @for (amigo of amigos; track amigo.id) {
-      <ion-card class="amigo-card">
-        <ion-card-content class="amigo-main">
-          <div class="amigo-header-row">
-            <h3>{{ amigo.nombre }}</h3>
-            <button
-              class="icon-btn"
-              type="button"
-              (click)="deleteAmigo(amigo)"
-              aria-label="Eliminar amigo"
-            >
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
-          </div>
-
-          <div class="amigo-info">
-            <div class="info-block total-block">
-              <span class="label">Total</span>
-              <span class="value">{{ money(getTotal(amigo)) }}</span>
-            </div>
-            <div class="info-block debt-block">
-              <span class="label">Te debe</span>
-              <span class="value">{{ money(getBalance(amigo)) }}</span>
-            </div>
-          </div>
-
-          @if (getBalance(amigo) > 0) {
-          <ion-button
-            class="remind-btn"
-            expand="block"
-            fill="outline"
-            (click)="recordar(amigo)"
-          >
-            <ion-icon slot="start" name="share-social-outline"></ion-icon>
-            Recordar pago
-          </ion-button>
-          }
-        </ion-card-content>
-      </ion-card>
       }
-    </section>
+    </div>
+    }
+
+    @if (alDia.length > 0) {
+    <div class="bm-section-label">Al día · {{ alDia.length }}</div>
+    <div class="bm-card lista">
+      @for (v of alDia; track v.amigo.id) {
+      <div class="fila">
+        <span class="bm-avatar" [ngClass]="avatarClass(v.amigo.nombre)">{{ initial(v.amigo.nombre) }}</span>
+        <button type="button" class="fila-texto" (click)="openActions(v)" [attr.aria-label]="'Opciones de ' + v.amigo.nombre">
+          <span class="nombre">{{ v.amigo.nombre }}</span>
+          <span class="detalle">{{ v.detalle }}</span>
+        </button>
+        <span class="bm-badge ok">Al día</span>
+      </div>
+      }
+    </div>
+    }
+
+    @if (totalAmigos > 0 && deudores.length === 0 && alDia.length === 0) {
+    <div class="bm-empty"><p>Nadie se llama así</p></div>
+    }
   </div>
 </ion-content>

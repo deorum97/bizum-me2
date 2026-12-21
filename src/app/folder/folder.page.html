@@ -1,137 +1,134 @@
-<ion-content fullscreen class="main-page">
-  <div class="page-wrapper">
-    <ion-button
-      id="add-modal"
-      class="add-gasto-btn"
-      expand="block"
-      (click)="addGasto()"
-    >
-      <ion-icon slot="start" name="add-outline"></ion-icon>
-      Agregar Gasto
-    </ion-button>
+<ion-content fullscreen [scrollEvents]="true" (ionScroll)="onScroll($event)">
+  <div class="bm-page">
+    <header class="bm-page-header">
+      <h1>Gastos</h1>
+      <button class="avatar-btn" type="button" aria-label="Tu perfil" (click)="goProfile()">
+        @if (userInitials) { {{ userInitials }} } @else {
+        <ion-icon name="person"></ion-icon>
+        }
+      </button>
+    </header>
 
-    <section class="gasto-list">
-      @if (gastos.length === 0) {
-      <div class="empty-state">
-        <ion-icon name="receipt-outline"></ion-icon>
-        <p>Todavía no tienes gastos</p>
-        <p class="subtitle">Pulsa «Agregar Gasto» para empezar</p>
+    <section class="hero" aria-label="Resumen">
+      <div class="hero-top">
+        <div class="hero-amount">
+          <span class="hero-label">Te deben en total</span>
+          <span class="hero-value">{{ money(totalPendiente) }}</span>
+        </div>
+        <span class="hero-side">
+          @if (abiertos === 1) { 1 gasto abierto } @else { {{ abiertos }} gastos abiertos }
+        </span>
       </div>
-      } @for (gasto of gastos; track gasto.id) {
+      <div class="hero-track" role="progressbar" aria-label="Cobrado" [attr.aria-valuenow]="progresoGlobal" aria-valuemin="0" aria-valuemax="100">
+        <span [style.width.%]="progresoGlobal"></span>
+      </div>
+      <span class="hero-foot">
+        Has cobrado {{ money(totalCobrado) }} de {{ money(totalRepartido) }}
+      </span>
+    </section>
 
-      <ion-card class="gasto-card">
-        <ion-card-header>
-          <ion-card-title>{{ gasto.nombre }}</ion-card-title>
-        </ion-card-header>
-        <ion-card-content class="gasto-main">
-          @if (firstPhotoSrc(gasto); as photoSrc) {
-          <img
-            class="gasto-thumb"
-            [src]="photoSrc"
-            alt="Foto del gasto"
-            (click)="openPhotoViewer(gasto.photos,0)"
-          />
-          }
-          <div>
-            <p>Total: <span>{{ money(gasto.total) }}</span></p>
-            @if (gasto.photos.length > 0) {
-            <p class="people-row">
-              <ion-icon name="images-outline"></ion-icon>
-              {{ gasto.photos.length }} foto{{ gasto.photos.length === 1 ? '' :
-              's' }}
-            </p>
-            } @if (gasto.participantes.length > 0) {
-            <p>
-              Por cobrar: <span>{{ money(totalParticipantes(gasto)) }}</span>
-            </p>
-            <p class="people-row">
-              <ion-icon name="person-outline"></ion-icon>
-              {{ participanteLabel(gasto.participantes.length) }}
-            </p>
+    <div class="bm-chips" role="tablist" aria-label="Filtrar gastos">
+      <button type="button" role="tab" class="bm-chip" [class.is-active]="filtro === 'todos'" [attr.aria-selected]="filtro === 'todos'" (click)="setFiltro('todos')">Todos</button>
+      <button type="button" role="tab" class="bm-chip" [class.is-active]="filtro === 'pendientes'" [attr.aria-selected]="filtro === 'pendientes'" (click)="setFiltro('pendientes')">Pendientes · {{ abiertos }}</button>
+      <button type="button" role="tab" class="bm-chip" [class.is-active]="filtro === 'saldados'" [attr.aria-selected]="filtro === 'saldados'" (click)="setFiltro('saldados')">Saldados · {{ saldados }}</button>
+    </div>
+
+    @if (filtradas.length === 0) {
+    <div class="bm-empty">
+      <ion-icon name="receipt-outline"></ion-icon>
+      @if (vistas.length === 0) {
+      <p>Todavía no tienes gastos</p>
+      <p class="subtitle">Pulsa «Nuevo gasto» para empezar</p>
+      } @else {
+      <p>No hay gastos en este filtro</p>
+      }
+    </div>
+    }
+
+    @for (v of filtradas; track v.gasto.id) {
+    <article class="bm-card gasto">
+      <div class="gasto-head">
+        <button type="button" class="gasto-main" [attr.aria-expanded]="isExpanded(v.gasto)" (click)="toggleDetails(v.gasto)">
+          <span class="thumb">
+            @if (v.thumb) {
+            <img [src]="v.thumb" alt="" />
+            } @else {
+            <ion-icon name="receipt-outline"></ion-icon>
             }
-          </div>
-          <div class="action-buttons">
-            <button
-              class="icon-btn"
-              type="button"
-              (click)="editGasto(gasto.id)"
-              aria-label="Editar gasto"
-            >
-              <ion-icon class="black" name="create-outline"></ion-icon>
-            </button>
-            <button
-              class="icon-btn"
-              type="button"
-              (click)="deleteGasto(gasto.id)"
-              aria-label="Eliminar gasto"
-            >
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
-          </div>
-        </ion-card-content>
-        <button
-          class="details-toggle"
-          type="button"
-          (click)="toggleDetails(gasto)"
-        >
-          {{ gasto.expanded ? 'Ocultar detalles' : 'Ver detalles' }}
-          <ion-icon
-            [name]="gasto.expanded ? 'chevron-up-outline' : 'chevron-down-outline'"
-          ></ion-icon>
+          </span>
+          <span class="gasto-text">
+            <span class="gasto-title">{{ v.gasto.nombre }}</span>
+            <span class="gasto-meta">{{ v.meta }}</span>
+            <span class="gasto-estado">
+              @switch (v.estado) {
+              @case ('pendiente') { <span class="bm-badge warn">Faltan {{ money(v.pendiente) }}</span> }
+              @case ('saldado') { <span class="bm-badge ok">Saldado</span> }
+              @default { <span class="bm-badge neutral">Sin repartir</span> }
+              }
+            </span>
+          </span>
+          <span class="gasto-amount">
+            <span class="amount">{{ money(v.gasto.total) }}</span>
+          </span>
         </button>
+        <button type="button" class="more" aria-label="Opciones del gasto" (click)="openActions(v.gasto)">
+          <ion-icon name="ellipsis-vertical"></ion-icon>
+        </button>
+      </div>
 
-        @if (gasto.expanded) {
-        <div class="details">
-          <h3>Personas que deben:</h3>
+      @if (v.gasto.participantes.length > 0) {
+      <div class="gasto-progress">
+        <div class="bm-progress"><span [style.width.%]="v.progreso"></span></div>
+        <span>{{ v.pagados }} de {{ v.gasto.participantes.length }} pagado</span>
+      </div>
+      }
 
-          @if (gasto.participantes.length === 0) {
-          <p class="empty">Todavia no hay personas en este gasto.</p>
-          } @for (participante of gasto.participantes; track participante.id) {
-          <div class="participante-item">
-            <div>
-              <p class="participante-name">{{ participante.nombre }}</p>
-              <p>{{ money(participante.cantidad) }}</p>
-            </div>
-            <ion-item class="paid-toggle" lines="none">
-              <ion-label>Pagado</ion-label>
-              <ion-toggle
-                [checked]="participante.haPagado"
-                (ionChange)="toggleParticipantePago(gasto, participante.id, $event.detail.checked)"
-              ></ion-toggle>
-            </ion-item>
-            @if (!participante.haPagado) {
-            <button
-              class="icon-btn"
-              type="button"
-              (click)="recordarParticipante(gasto, participante)"
-              aria-label="Recordar pago"
-            >
-              <ion-icon name="share-social-outline"></ion-icon>
-            </button>
-            }
-            <button
-              class="icon-btn"
-              type="button"
-              (click)="removeParticipante(gasto, participante.id)"
-              aria-label="Eliminar persona"
-            >
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
-          </div>
-          }
+      @if (isExpanded(v.gasto)) {
+      <div class="detalle">
+        @if (v.gasto.photos.length > 0) {
+        <button type="button" class="fotos-link" (click)="openPhotoViewer(v.gasto.photos, 0)">
+          <ion-icon name="images-outline"></ion-icon>
+          Ver {{ v.gasto.photos.length === 1 ? 'la foto' : 'las ' + v.gasto.photos.length + ' fotos' }}
+        </button>
+        }
 
-          <ion-button
-            class="add-person-btn"
-            expand="block"
-            (click)="addParticipante(gasto)"
+        @for (p of v.gasto.participantes; track p.id) {
+        <div class="persona">
+          <span class="bm-avatar sm" [ngClass]="avatarClass(p.nombre)">{{ initial(p.nombre) }}</span>
+          <span class="persona-nombre">{{ p.nombre }}</span>
+          <span class="persona-cantidad">{{ money(p.cantidad) }}</span>
+          <button
+            type="button"
+            class="pill"
+            [class.ok]="p.haPagado"
+            [attr.aria-pressed]="p.haPagado"
+            [attr.aria-label]="p.haPagado ? 'Marcar a ' + p.nombre + ' como pendiente' : 'Marcar a ' + p.nombre + ' como pagado'"
+            (click)="togglePago(v.gasto, p)"
           >
-            <ion-icon slot="start" name="add-outline"></ion-icon>
-            Agregar Persona
-          </ion-button>
+            @if (p.haPagado) { <ion-icon name="checkmark"></ion-icon> Pagado } @else { Pendiente }
+          </button>
         </div>
         }
-      </ion-card>
+
+        <div class="detalle-acciones">
+          <button type="button" class="bm-btn bm-btn-outline" (click)="addParticipante(v.gasto)">
+            <ion-icon name="add"></ion-icon> Añadir persona
+          </button>
+          @if (v.pendientes.length > 0) {
+          <button type="button" class="bm-btn bm-btn-ok" (click)="recordar(v)">
+            <ion-icon name="paper-plane-outline"></ion-icon>
+            Recordar{{ v.pendientes.length > 1 ? ' a ' + v.pendientes.length : '' }}
+          </button>
+          }
+        </div>
+      </div>
       }
-    </section>
+    </article>
+    }
   </div>
+
+  <button type="button" class="bm-fab" [class.is-hidden]="fabHidden" (click)="addGasto()">
+    <ion-icon name="add"></ion-icon>
+    Nuevo gasto
+  </button>
 </ion-content>

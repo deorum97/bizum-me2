@@ -1,73 +1,117 @@
-<div class="modal-overlay">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2>{{ isEdit ? "Editar Gasto" : "Nuevo Gasto" }}</h2>
-      <button class="close-btn" (click)="cancel()">
+<ion-content class="sheet-content">
+  <form class="sheet" (ngSubmit)="save()">
+    <div class="sheet-header">
+      <h2>Nuevo gasto</h2>
+      <button type="button" class="bm-icon-btn" aria-label="Cerrar" (click)="cancel()">
         <ion-icon name="close"></ion-icon>
       </button>
     </div>
 
-    <div class="modal-body">
-      <input
-        [(ngModel)]="nombre"
-        placeholder="Nombre del gasto"
-        type="text"
-        class="input-field"
-      />
-
-      <input
-        [(ngModel)]="total"
-        placeholder="Total"
-        type="number"
-        min="0"
-        step="0.01"
-        class="input-field"
-      />
-
-      <div class="photos-section">
-        <p class="photos-title">Fotos del gasto</p>
-        <div class="photo-actions">
-          <button
-            type="button"
-            class="photo-btn"
-            (click)="addPhotoFromCamera()"
-          >
-            <ion-icon name="camera-outline"></ion-icon>
-            Camara
-          </button>
-          <button
-            type="button"
-            class="photo-btn"
-            (click)="addPhotoFromGallery()"
-          >
-            <ion-icon name="images-outline"></ion-icon>
-            Galeria
-          </button>
-        </div>
-
-        @if (photoDataUrls.length > 0) {
-          <div class="photos-grid">
-            @for (photo of photoDataUrls; track $index; let i = $index) {
-              <div class="photo-item">
-                <img [src]="photo" alt="Foto del gasto" />
-                <button
-                  type="button"
-                  class="remove-photo"
-                  (click)="removePhoto(i)"
-                >
-                  <ion-icon name="close-circle"></ion-icon>
-                </button>
-              </div>
-            }
-          </div>
-        }
+    <div class="importe">
+      <label for="importe">Importe total</label>
+      <div class="importe-row">
+        <input
+          id="importe"
+          name="importe"
+          [(ngModel)]="total"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0,00"
+        />
+        <span class="euro" aria-hidden="true">€</span>
       </div>
     </div>
 
-    <div class="modal-footer">
-      <button class="btn-save" (click)="save()">
-        {{ isEdit ? "Actualizar" : "Guardar" }}
-      </button>
+    <div class="bm-field">
+      <label for="concepto">Concepto</label>
+      <input
+        id="concepto"
+        name="concepto"
+        [(ngModel)]="nombre"
+        placeholder="Cena, viaje, regalo…"
+        autocomplete="off"
+      />
     </div>
-  </div>
-</div>
+
+    <div class="bm-field">
+      <span class="bm-label">¿Con quién lo compartes?</span>
+      <div class="bm-chips">
+        @for (amigo of amigos; track amigo.id) {
+        <button
+          type="button"
+          class="bm-chip"
+          [class.is-active]="isSelected(amigo.nombre)"
+          [attr.aria-pressed]="isSelected(amigo.nombre)"
+          (click)="toggleAmigo(amigo.nombre)"
+        >
+          @if (isSelected(amigo.nombre)) { <ion-icon name="checkmark"></ion-icon> }
+          {{ amigo.nombre }}
+        </button>
+        }
+        <button type="button" class="bm-chip is-dashed" (click)="nuevoAmigo()">
+          <ion-icon name="add"></ion-icon> Nuevo
+        </button>
+      </div>
+    </div>
+
+    @if (seleccion.length > 0) {
+    <div class="reparto">
+      <ion-toggle [(ngModel)]="dividirIgual" name="dividir" justify="space-between">
+        <span class="reparto-title">Dividir a partes iguales</span>
+        <span class="reparto-sub">{{ dividirIgual ? resumenReparto : 'Pon cuánto debe cada uno' }}</span>
+      </ion-toggle>
+      @if (dividirIgual) {
+      <ion-checkbox [(ngModel)]="incluirme" name="incluirme" labelPlacement="end" justify="start">
+        Contarme a mí en el reparto
+      </ion-checkbox>
+      } @else {
+      <div class="cantidades">
+        @for (s of seleccion; track s.nombre) {
+        <label class="cantidad-row">
+          <span>{{ s.nombre }}</span>
+          <input
+            [(ngModel)]="s.cantidad"
+            [name]="'cantidad-' + s.nombre"
+            inputmode="decimal"
+            placeholder="0,00 €"
+          />
+        </label>
+        }
+      </div>
+      }
+    </div>
+    }
+
+    <div class="bm-field">
+      <span class="bm-label">Foto del ticket</span>
+      <div class="fotos">
+        <button type="button" class="bm-btn bm-btn-outline" (click)="addPhotoFromCamera()">
+          <ion-icon name="camera-outline"></ion-icon> Cámara
+        </button>
+        <button type="button" class="bm-btn bm-btn-outline" (click)="addPhotoFromGallery()">
+          <ion-icon name="images-outline"></ion-icon> Galería
+        </button>
+      </div>
+      @if (photoDataUrls.length > 0) {
+      <div class="thumbs">
+        @for (photo of photoDataUrls; track $index; let i = $index) {
+        <div class="thumb">
+          <img [src]="photo" alt="Foto del gasto" />
+          <button type="button" class="remove" aria-label="Quitar foto" (click)="removePhoto(i)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        }
+      </div>
+      }
+    </div>
+
+    @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+    }
+
+    <button type="submit" class="bm-btn bm-btn-primary bm-btn-block save">
+      Guardar gasto
+    </button>
+  </form>
+</ion-content>

@@ -25,6 +25,7 @@ export class AmigoFormModalComponent {
         message: 'Introduce el nombre del amigo',
         duration: 2000,
         cssClass: 'white-toast',
+        position: 'top',
       });
       await toast.present();
       return;

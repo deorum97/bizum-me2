@@ -1,54 +1,52 @@
-<div class="modal-overlay">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2>{{ isEdit ? "Editar Persona" : "Nueva Persona" }}</h2>
-      <button class="close-btn" (click)="cancel()">
+<ion-content class="sheet-content">
+  <form class="sheet" (ngSubmit)="save()">
+    <div class="sheet-header">
+      <h2>{{ isEdit ? 'Editar persona' : 'Añadir persona' }}</h2>
+      <button type="button" class="bm-icon-btn" aria-label="Cerrar" (click)="cancel()">
         <ion-icon name="close"></ion-icon>
       </button>
     </div>
 
-    <div class="modal-body">
-      <div class="autocomplete-container">
-        <input
-          [(ngModel)]="nombre"
-          (ngModelChange)="onNombreChange()"
-          placeholder="Nombre de la persona"
-          type="text"
-          class="input-field"
-          (focus)="showSuggestions = filteredSuggestions.length > 0"
-          (blur)="onInputBlur()"
-        />
-
-        @if (showSuggestions && filteredSuggestions.length > 0) {
-          <div class="suggestions-list">
-            @for (suggestion of filteredSuggestions; track suggestion.id) {
-              <button
-                type="button"
-                class="suggestion-item"
-                (mousedown)="selectSuggestion(suggestion)"
-              >
-                <ion-icon name="person-circle-outline"></ion-icon>
-                <span>{{ suggestion.nombre }}</span>
-              </button>
-            }
-          </div>
-        }
-      </div>
-
+    <div class="bm-field">
+      <label for="persona-nombre">Nombre</label>
       <input
-        [(ngModel)]="cantidad"
-        placeholder="Cantidad"
-        type="number"
-        min="0"
-        step="0.01"
-        class="input-field"
+        id="persona-nombre"
+        name="nombre"
+        [(ngModel)]="nombre"
+        (ngModelChange)="onNombreChange()"
+        placeholder="¿Quién te debe?"
+        autocomplete="off"
       />
     </div>
 
-    <div class="modal-footer">
-      <button class="btn-save" (click)="save()">
-        {{ isEdit ? "Actualizar" : "Agregar" }}
+    @if (showSuggestions) {
+    <div class="bm-chips" aria-label="Tus amigos">
+      @for (amigo of filteredSuggestions; track amigo.id) {
+      <button type="button" class="bm-chip" (click)="selectSuggestion(amigo)">
+        {{ amigo.nombre }}
       </button>
+      }
     </div>
-  </div>
-</div>
+    }
+
+    <div class="bm-field">
+      <label for="persona-cantidad">Cuánto debe</label>
+      <input
+        id="persona-cantidad"
+        name="cantidad"
+        [(ngModel)]="cantidad"
+        inputmode="decimal"
+        placeholder="0,00 €"
+        autocomplete="off"
+      />
+    </div>
+
+    @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+    }
+
+    <button type="submit" class="bm-btn bm-btn-primary bm-btn-block save">
+      {{ isEdit ? 'Guardar cambios' : 'Añadir' }}
+    </button>
+  </form>
+</ion-content>

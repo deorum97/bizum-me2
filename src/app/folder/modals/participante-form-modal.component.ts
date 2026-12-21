@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular';
 import { AmigosService, Amigo } from '../../core/amigos/amigos.service';
+import { parseImporte } from './gasto-form-modal.component';
 
 @Component({
   selector: 'app-participante-form-modal',
@@ -19,7 +20,8 @@ export class ParticipanteFormModalComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   @Input() nombre: string = '';
-  @Input() cantidad?: number;
+  @Input() cantidad?: number | string;
+  public error = '';
   @Input() isEdit: boolean = false;
 
   public amigos: Amigo[] = [];
@@ -27,6 +29,9 @@ export class ParticipanteFormModalComponent implements OnInit {
   public showSuggestions = false;
 
   ngOnInit(): void {
+    if (typeof this.cantidad === 'number') {
+      this.cantidad = this.cantidad.toFixed(2).replace('.', ',');
+    }
     this.amigosService.amigos$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((amigos) => {
@@ -44,15 +49,14 @@ export class ParticipanteFormModalComponent implements OnInit {
       .trim()
       .toLowerCase();
 
-    if (query.length === 0) {
-      this.filteredSuggestions = this.amigos;
-      this.showSuggestions = false;
-      return;
-    }
-
-    this.filteredSuggestions = this.amigos.filter((amigo) =>
-      amigo.nombre.toLowerCase().includes(query),
-    );
+    this.filteredSuggestions = this.amigos
+      .filter(
+        (amigo) =>
+          !query ||
+          (amigo.nombre.toLowerCase().includes(query) &&
+            amigo.nombre.toLowerCase() !== query),
+      )
+      .slice(0, 8);
     this.showSuggestions = this.filteredSuggestions.length > 0;
   }
 
@@ -69,15 +73,21 @@ export class ParticipanteFormModalComponent implements OnInit {
 
   public async save(): Promise<void> {
     const nombreTrimmed = String(this.nombre ?? '').trim();
-    const cantidadNum = Number(this.cantidad);
+    const cantidadNum = parseImporte(this.cantidad);
+    this.error = '';
 
-    if (!nombreTrimmed || !Number.isFinite(cantidadNum) || cantidadNum <= 0) {
+    if (!nombreTrimmed) {
+      this.error = 'Escribe el nombre';
+      return;
+    }
+    if (!Number.isFinite(cantidadNum) || cantidadNum <= 0) {
+      this.error = 'Escribe cuánto debe';
       return;
     }
 
     await this.modalController.dismiss({
       nombre: nombreTrimmed,
-      cantidad: Math.round(cantidadNum * 100) / 100,
+      cantidad: cantidadNum,
     });
   }
 

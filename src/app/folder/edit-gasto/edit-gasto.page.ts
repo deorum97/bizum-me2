@@ -17,6 +17,8 @@ import {
 import { PhotoService } from '../../core/photos/photo.service';
 import { formatMoney } from '../../core/share/recordatorio.service';
 import { PhotoViewerModalComponent } from '../../shared/photo-viewer-modal.component';
+import { avatarClass, initial } from '../../core/ui/ui-helpers';
+import { parseImporte } from '../modals/gasto-form-modal.component';
 import { ParticipanteFormModalComponent } from '../modals/participante-form-modal.component';
 
 @Component({
@@ -29,7 +31,9 @@ export class EditGastoPage implements OnInit, OnDestroy {
   public gasto: Gasto | null = null;
   public gastoId: string = '';
   public nombre: string = '';
-  public total: number = 0;
+  public total = '';
+  public readonly avatarClass = avatarClass;
+  public readonly initial = initial;
   public participantes: Participante[] = [];
   public photos: GastoPhoto[] = [];
   public newPhotoDataUrls: string[] = [];
@@ -61,7 +65,7 @@ export class EditGastoPage implements OnInit, OnDestroy {
       .subscribe((found) => {
         this.gasto = found;
         this.nombre = found.nombre;
-        this.total = found.total;
+        this.total = found.total.toFixed(2).replace('.', ',');
         this.participantes = found.participantes.map((p) => ({ ...p }));
         this.photos = found.photos.map((p) => ({ ...p }));
       });
@@ -75,7 +79,7 @@ export class EditGastoPage implements OnInit, OnDestroy {
   public async saveGasto(): Promise<void> {
     if (this.saving) return;
     const nombreTrimmed = String(this.nombre ?? '').trim();
-    const totalNum = Math.round(Number(this.total) * 100) / 100;
+    const totalNum = parseImporte(this.total);
 
     if (!nombreTrimmed || !Number.isFinite(totalNum) || totalNum <= 0) {
       await this.showError('Nombre y total son requeridos y deben ser válidos.');
@@ -97,7 +101,8 @@ export class EditGastoPage implements OnInit, OnDestroy {
           ? 'Gasto actualizado'
           : 'Gasto guardado. Se sincronizará al tener conexión',
         duration: 2000,
-        color: 'success',
+        cssClass: 'white-toast',
+        position: 'top',
       });
       await toast.present();
       this.router.navigate(['/folder', 'gastos']);
@@ -114,7 +119,10 @@ export class EditGastoPage implements OnInit, OnDestroy {
   public async addParticipante(): Promise<void> {
     const modal = await this.modalController.create({
       component: ParticipanteFormModalComponent,
-      componentProps: {},
+      cssClass: 'bm-sheet',
+      breakpoints: [0, 0.6, 1],
+      initialBreakpoint: 0.6,
+      handle: true,
     });
     await modal.present();
 
@@ -138,6 +146,10 @@ export class EditGastoPage implements OnInit, OnDestroy {
   ): Promise<void> {
     const modal = await this.modalController.create({
       component: ParticipanteFormModalComponent,
+      cssClass: 'bm-sheet',
+      breakpoints: [0, 0.6, 1],
+      initialBreakpoint: 0.6,
+      handle: true,
       componentProps: {
         nombre: participante.nombre,
         cantidad: participante.cantidad,
@@ -174,6 +186,11 @@ export class EditGastoPage implements OnInit, OnDestroy {
       ],
     });
     await alert.present();
+  }
+
+  public togglePagado(index: number): void {
+    const p = this.participantes[index];
+    this.participantes[index] = { ...p, haPagado: !p.haPagado };
   }
 
   public cancelEdit(): void {
@@ -229,7 +246,8 @@ export class EditGastoPage implements OnInit, OnDestroy {
             ? 'No se pudo abrir la cámara'
             : 'No se pudo abrir la galería',
         duration: 1800,
-        color: 'warning',
+        cssClass: 'white-toast',
+        position: 'top',
       });
       await toast.present();
     }

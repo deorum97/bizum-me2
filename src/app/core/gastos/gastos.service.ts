@@ -118,6 +118,7 @@ export class GastosService {
     nombre: string,
     total: number,
     photoDataUrls: string[] = [],
+    participantes: { nombre: string; cantidad: number }[] = [],
   ): Promise<string> {
     const uid = this.requireUid();
     const gastoRef = doc(collection(this.firestore, 'gastos'));
@@ -128,7 +129,12 @@ export class GastosService {
         userId: uid,
         nombre,
         total,
-        participantes: [],
+        participantes: participantes.map((p) => ({
+          id: this.newId(),
+          nombre: p.nombre,
+          cantidad: p.cantidad,
+          haPagado: false,
+        })),
         photos,
         createdAt: Timestamp.now(),
       }),

@@ -6,8 +6,8 @@ const config: CapacitorConfig = {
   webDir: 'www',
   plugins: {
     SystemBars: {
-      // Iconos oscuros sobre fondo blanco y márgenes seguros como variables CSS.
-      style: 'LIGHT',
+      // Márgenes seguros como variables CSS. El color de los iconos de la
+      // barra de estado lo pone ThemeService según el tema claro u oscuro.
       insetsHandling: 'css',
     },
     Keyboard: {

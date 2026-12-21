@@ -1,139 +1,56 @@
-:host {
-  --panel: #ececed;
-  --surface: #f6f6f7;
-  --ink: #121428;
-  --navy: #020631;
-  --muted: #4d5469;
-  --line: #d6d9df;
-  --danger: #f14362;
+ion-router-outlet.with-tabbar {
+  bottom: calc(var(--bm-tabbar-height) + var(--ion-safe-area-bottom));
 }
 
-.app-header {
-  position: relative;
-  --background: transparent;
-  box-shadow: none;
-}
-
-.app-header ion-toolbar {
-  --background: var(--navy);
-  --border-width: 0;
-  --min-height: 65px;
-  --padding-start: 8px;
-  --padding-end: 12px;
-  --border-radius: 0 0 18px 18px;
-  border-bottom-left-radius: 18px;
-  border-bottom-right-radius: 18px;
-  box-shadow: 0 8px 18px rgba(6, 10, 37, 0.22);
-}
-
-.app-header ion-title {
-  padding: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.02em;
-}
-
-.menu-button {
-  color: #ffffff;
-  width: 50px;
-  height: 50px;
-}
-
-.menu-button::part(icon) {
-  font-size: 40px;
-}
-
-.app-menu ion-content {
-  --background: #ffffff;
-  --padding-top: 0;
-  --padding-bottom: 24px;
-  --padding-start: 0;
-  --padding-end: 0;
-}
-
-.menu-account {
-  background: var(--navy);
-  padding: calc(86px + env(safe-area-inset-top)) 16px 16px;
-}
-
-.account-label {
-  margin: 0 0 8px 0;
-  font-size: 0.82rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.account-email {
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-weight: 600;
-  word-break: break-word;
-  margin: 0;
-  font-size: 1.1rem;
-  justify-self: flex-end;
-}
-
-.menu-navigation {
-  padding: 16px 0;
+.tabbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  height: calc(var(--bm-tabbar-height) + var(--ion-safe-area-bottom));
+  padding-bottom: var(--ion-safe-area-bottom);
+  box-sizing: border-box;
+  background: var(--bm-surface);
+  border-top: 1px solid var(--bm-line);
   display: grid;
-  gap: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
 }
 
-.menu-navigation ion-button {
-  margin: 0;
-  --margin: 0;
-  --padding-start: 18px;
-  --padding-end: 18px;
-  --padding-top: 12px;
-  --padding-bottom: 12px;
-  --background: transparent;
-  --background-hover: transparent;
-  --background-focused: transparent;
-  --box-shadow: none;
-  --border-width: 0;
-  --border-color: transparent;
-  color: #000000;
-  text-transform: none;
-  letter-spacing: 0.08em;
-  justify-self: flex-end;
-  text-align: right;
-  font-weight: 700;
-  font-stretch: expanded;
-}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bm-muted);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 48px;
+  justify-content: center;
 
-.menu-navigation ion-button::part(native) {
-  justify-content: flex-end;
-  text-align: right;
-}
+  &.is-active {
+    color: var(--bm-text);
+    font-weight: 700;
 
-.menu-navigation ion-button ion-icon {
-  color: #000000;
-  margin-inline-start: 0;
-  margin-inline-end: 12px;
-}
-
-@media (max-width: 767px) {
-  .app-menu {
-    --width: min(86vw, 340px);
-  }
-
-  .app-menu ion-content {
-    --padding-top: 0;
+    .tab-icon {
+      background: var(--bm-primary-soft);
+    }
   }
 }
 
-@media (min-width: 768px) {
-  .app-header {
-    display: none;
-  }
+.tab-icon {
+  width: 56px;
+  height: 30px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s ease;
 
-  .menu-button {
-    display: none;
+  ion-icon {
+    font-size: 21px;
   }
 }

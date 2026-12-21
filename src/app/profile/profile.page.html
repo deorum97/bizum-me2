@@ -1,60 +1,75 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>Perfil</ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content fullscreen>
+  <div class="bm-page">
+    <header class="bm-page-header">
+      <h1>Perfil</h1>
+    </header>
 
-<ion-content class="ion-padding">
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Cuenta</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-item>
-        <ion-label position="stacked">Email</ion-label>
-        <ion-input [value]="email" readonly></ion-input>
-      </ion-item>
+    <section class="bm-card cuenta">
+      <span class="big-avatar">{{ initials || '?' }}</span>
+      <div class="cuenta-texto">
+        <span class="cuenta-nombre">{{ displayName || 'Sin nombre' }}</span>
+        <span class="cuenta-email">{{ email }}</span>
+      </div>
+    </section>
 
-      <form (ngSubmit)="saveName()">
-        <ion-item>
-          <ion-label position="stacked">Nombre</ion-label>
-          <ion-input [(ngModel)]="displayName" name="displayName"></ion-input>
-        </ion-item>
-        <ion-button expand="block" type="submit" class="ion-margin-top"
-          >Guardar nombre</ion-button
-        >
+    <div class="bm-section-label">Apariencia</div>
+    <section class="bm-card tema" role="radiogroup" aria-label="Apariencia">
+      @for (opt of themeOptions; track opt.value) {
+      <button
+        type="button"
+        role="radio"
+        class="tema-opcion"
+        [class.is-active]="theme === opt.value"
+        [attr.aria-checked]="theme === opt.value"
+        (click)="setTheme(opt.value)"
+      >
+        <ion-icon [name]="opt.icon"></ion-icon>
+        {{ opt.label }}
+      </button>
+      }
+    </section>
+    <p class="nota">
+      @if (theme === 'system') { Sigue el modo claro u oscuro de tu móvil. }
+      @else if (theme === 'dark') { La app se verá siempre en modo oscuro. }
+      @else { La app se verá siempre en modo claro. }
+    </p>
+
+    <div class="bm-section-label">Tu cuenta</div>
+    <section class="bm-card bloque">
+      <form class="bm-field" (ngSubmit)="saveName()">
+        <label for="nombre">Nombre</label>
+        <div class="inline">
+          <input id="nombre" name="displayName" [(ngModel)]="displayName" placeholder="Tu nombre" autocomplete="name" />
+          <button type="submit" class="bm-btn bm-btn-soft">Guardar</button>
+        </div>
       </form>
 
-      <div *ngIf="canChangePassword">
-        <form (ngSubmit)="changePassword()">
-          <ion-item>
-            <ion-label position="stacked">Nueva contraseña</ion-label>
-            <ion-input
-              [(ngModel)]="newPassword"
-              name="newPassword"
-              type="password"
-            ></ion-input>
-          </ion-item>
-          <ion-item>
-            <ion-label position="stacked">Confirmar contraseña</ion-label>
-            <ion-input
-              [(ngModel)]="confirmPassword"
-              name="confirmPassword"
-              type="password"
-            ></ion-input>
-          </ion-item>
-          <ion-button expand="block" type="submit" class="ion-margin-top"
-            >Cambiar contraseña</ion-button
-          >
-        </form>
-      </div>
+      @if (canChangePassword) {
+      <button type="button" class="fila-boton" [attr.aria-expanded]="showPassword" (click)="showPassword = !showPassword">
+        <ion-icon name="key-outline"></ion-icon>
+        <span>Cambiar contraseña</span>
+        <ion-icon class="chevron" [name]="showPassword ? 'chevron-up' : 'chevron-down'"></ion-icon>
+      </button>
+      @if (showPassword) {
+      <form class="password" (ngSubmit)="changePassword()">
+        <div class="bm-field">
+          <label for="pass1">Nueva contraseña</label>
+          <input id="pass1" name="newPassword" type="password" [(ngModel)]="newPassword" autocomplete="new-password" />
+        </div>
+        <div class="bm-field">
+          <label for="pass2">Repite la contraseña</label>
+          <input id="pass2" name="confirmPassword" type="password" [(ngModel)]="confirmPassword" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="bm-btn bm-btn-primary bm-btn-block">Cambiar contraseña</button>
+      </form>
+      }
+      } @else {
+      <p class="nota dentro">Has entrado con Google: la contraseña se gestiona en tu cuenta de Google.</p>
+      }
+    </section>
 
-      <div *ngIf="!canChangePassword" class="ion-text-center ion-margin-top">
-        <small
-          >No puedes cambiar la contraseña porque iniciaste sesión con
-          Google.</small
-        >
-      </div>
-    </ion-card-content>
-  </ion-card>
+    <button type="button" class="bm-btn bm-btn-danger bm-btn-block salir" (click)="logout()">
+      <ion-icon name="log-out-outline"></ion-icon> Cerrar sesión
+    </button>
+  </div>
 </ion-content>

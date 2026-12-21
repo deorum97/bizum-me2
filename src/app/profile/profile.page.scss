@@ -1,7 +1,139 @@
-ion-card {
-  --border-radius: 8px;
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
 }
 
-.ion-margin-top {
-  margin-top: 12px;
+.big-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--bm-primary-soft);
+  color: var(--bm-text);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.cuenta-texto {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cuenta-nombre {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--bm-text);
+}
+
+.cuenta-email {
+  font-size: 14px;
+  color: var(--bm-muted);
+  overflow-wrap: anywhere;
+}
+
+.tema {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+}
+
+.tema-opcion {
+  min-height: 64px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--bm-text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &.is-active {
+    background: var(--bm-primary);
+    color: var(--bm-on-primary);
+    font-weight: 700;
+  }
+}
+
+.nota {
+  margin: -8px 4px 0;
+  font-size: 13px;
+  color: var(--bm-muted);
+
+  &.dentro {
+    margin: 0;
+  }
+}
+
+.bloque {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.inline {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .bm-btn {
+    flex: 0 0 auto;
+  }
+}
+
+.fila-boton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--bm-line);
+  background: transparent;
+  color: var(--bm-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    flex: 1 1 auto;
+  }
+
+  ion-icon {
+    font-size: 20px;
+    color: var(--bm-muted);
+  }
+}
+
+.password {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.salir {
+  margin-top: 8px;
 }

@@ -19,8 +19,9 @@ quién falta y cuánto te debe cada uno. Funciona sin internet.
 
 ## Qué hace
 
-- **Gastos compartidos.** Crea un gasto (cena, viaje, regalo…), añade a las
-  personas y lo que pone cada una, y marca quién ha pagado.
+- **Gastos compartidos.** Crea un gasto (cena, viaje, regalo…), elige con
+  quién lo compartes y la app lo reparte a partes iguales (o pon lo que debe
+  cada uno). Marca quién ha pagado con un toque.
 - **Fotos del ticket.** Haz una foto o elígela de la galería y queda guardada
   con el gasto.
 - **Amigos.** Ve de un vistazo cuánto te debe cada amigo en total.
@@ -31,6 +32,8 @@ quién falta y cuánto te debe cada uno. Funciona sin internet.
   después automáticamente.
 - **Sesión guardada.** Inicias sesión una vez (con Google o con correo) y la
   app abre directamente en tus gastos.
+- **Modo oscuro.** En Perfil › Apariencia: Automático (sigue al móvil), Claro
+  u Oscuro.
 
 ## Instalar en el móvil
 

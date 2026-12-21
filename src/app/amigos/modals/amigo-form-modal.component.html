@@ -1,25 +1,25 @@
-<div class="modal-overlay">
-  <div class="modal-card">
-    <div class="modal-header">
-      <h2>Nuevo Amigo</h2>
-      <button class="close-btn" (click)="cancel()">
+<ion-content class="sheet-content">
+  <form class="sheet" (ngSubmit)="save()">
+    <div class="sheet-header">
+      <h2>Añadir amigo</h2>
+      <button type="button" class="bm-icon-btn" aria-label="Cerrar" (click)="cancel()">
         <ion-icon name="close"></ion-icon>
       </button>
     </div>
 
-    <div class="modal-body">
+    <div class="bm-field">
+      <label for="amigo-nombre">Nombre</label>
       <input
+        id="amigo-nombre"
+        name="nombre"
         [(ngModel)]="nombre"
         placeholder="Nombre del amigo"
-        type="text"
-        class="input-field"
+        autocomplete="off"
       />
     </div>
 
-    <div class="modal-footer">
-      <button class="btn-save" (click)="save()">
-        Guardar
-      </button>
-    </div>
-  </div>
-</div>
+    <button type="submit" class="bm-btn bm-btn-primary bm-btn-block save">
+      Guardar
+    </button>
+  </form>
+</ion-content>
