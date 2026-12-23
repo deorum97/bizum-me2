@@ -11,6 +11,7 @@ import {
 
 import { Amigo, AmigosService } from '../../core/amigos/amigos.service';
 import { PhotoService } from '../../core/photos/photo.service';
+import { cuotasAmigos } from '../../core/reparto/reparto';
 import { formatMoney } from '../../core/share/recordatorio.service';
 
 interface Seleccion {
@@ -78,17 +79,21 @@ export class GastoFormModalComponent implements OnInit {
     return parseImporte(this.total);
   }
 
-  public get cuota(): number {
-    const n = this.seleccion.length + (this.incluirme ? 1 : 0);
-    const total = this.totalNum;
-    if (!n || !Number.isFinite(total)) return 0;
-    return Math.round((total / n) * 100) / 100;
+  /** Lo que debe cada amigo elegido, en el mismo orden que `seleccion`. */
+  public get cuotas(): number[] {
+    return cuotasAmigos(this.totalNum, this.seleccion.length, this.incluirme);
   }
 
   public get resumenReparto(): string {
     if (this.seleccion.length === 0) return 'Elige con quién lo compartes';
     if (!Number.isFinite(this.totalNum)) return 'Escribe el importe';
-    return `${formatMoney(this.cuota)} cada uno`;
+    const cuotas = this.cuotas;
+    if (cuotas.length === 0) return 'Escribe el importe';
+    const max = cuotas[0];
+    const min = cuotas[cuotas.length - 1];
+    return min === max
+      ? `${formatMoney(max)} cada uno`
+      : `${formatMoney(min)} o ${formatMoney(max)} cada uno`;
   }
 
   public money(value: number): string {
@@ -166,9 +171,14 @@ export class GastoFormModalComponent implements OnInit {
 
     let participantes: { nombre: string; cantidad: number }[];
     if (this.dividirIgual) {
-      participantes = this.seleccion.map((s) => ({
+      const cuotas = this.cuotas;
+      if (cuotas.some((c) => c <= 0)) {
+        this.error = 'El importe es demasiado pequeño para repartirlo';
+        return;
+      }
+      participantes = this.seleccion.map((s, i) => ({
         nombre: s.nombre,
-        cantidad: this.cuota,
+        cantidad: cuotas[i],
       }));
     } else {
       participantes = this.seleccion.map((s) => ({
