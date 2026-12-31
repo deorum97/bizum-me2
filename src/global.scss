@@ -329,11 +329,12 @@ ion-content {
   }
 }
 
-/* Botón flotante "Nuevo gasto" */
+/* Botón flotante "Nuevo gasto". La pantalla ya termina encima de la barra
+   inferior, así que no hay que sumar aquí su altura. */
 .bm-fab {
-  position: fixed;
+  position: absolute;
   right: 20px;
-  bottom: calc(var(--bm-tabbar-height) + var(--ion-safe-area-bottom) + 20px);
+  bottom: 20px;
   z-index: 10;
   height: 56px;
   padding: 0 22px 0 18px;
@@ -349,24 +350,9 @@ ion-content {
   gap: 8px;
   box-shadow: var(--bm-shadow-fab);
   cursor: pointer;
-  transition:
-    transform 0.25s ease,
-    opacity 0.25s ease;
 
   ion-icon {
     font-size: 24px;
-  }
-
-  &.is-hidden {
-    transform: translateY(140%);
-    opacity: 0;
-    pointer-events: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bm-fab {
-    transition: none;
   }
 }
 

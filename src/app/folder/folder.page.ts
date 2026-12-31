@@ -58,8 +58,6 @@ export class FolderPage implements OnInit, OnDestroy {
   public totalRepartido = 0;
   public abiertos = 0;
   public userInitials = '';
-  public fabHidden = false;
-  private lastScrollTop = 0;
   public readonly avatarClass = avatarClass;
   public readonly initial = initial;
 
@@ -168,15 +166,6 @@ export class FolderPage implements OnInit, OnDestroy {
   }
 
   /** Esconde el botón "Nuevo gasto" al bajar y lo enseña al subir. */
-  public onScroll(event: CustomEvent): void {
-    const top = (event.detail as any)?.scrollTop ?? 0;
-    const delta = top - this.lastScrollTop;
-    if (top < 40) this.fabHidden = false;
-    else if (delta > 6) this.fabHidden = true;
-    else if (delta < -6) this.fabHidden = false;
-    this.lastScrollTop = top;
-  }
-
   public money(value: number): string {
     return formatMoney(value);
   }
